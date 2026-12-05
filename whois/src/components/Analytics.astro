@@ -1,0 +1,47 @@
+---
+import { resolvePlausible } from '@/lib/analytics';
+
+// Read at build time. See `src/lib/analytics.ts` for the variables and defaults.
+const plausible = resolvePlausible({
+  prod: import.meta.env.PROD,
+  domain: import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN,
+  host: import.meta.env.PUBLIC_PLAUSIBLE_HOST,
+  enabled: import.meta.env.PUBLIC_PLAUSIBLE_ENABLED,
+});
+
+// Injected with `set:html` rather than written between the script tags: the
+// tracker must not be bundled or rewritten, and keeping it in a string means
+// its braces are never read as Astro expressions.
+const pageviewScript = `(function () {
+  // The tracker is deferred, so calls made before it loads are queued rather
+  // than lost. This stub is Plausible's own.
+  window.plausible =
+    window.plausible ||
+    function () {
+      (window.plausible.q = window.plausible.q || []).push(arguments);
+    };
+
+  // The tracker runs in manual mode and counts nothing by itself, so every
+  // pageview on the site is sent from here. 'astro:page-load' fires once on the
+  // first load and once after each client-side navigation, which is one event
+  // per page the reader actually sees.
+  //
+  // Bound once: a view transition replaces the document, which can run this
+  // script again, and a second listener would double every count.
+  if (!window.__plausibleBound) {
+    window.__plausibleBound = true;
+    document.addEventListener('astro:page-load', function () {
+      window.plausible('pageview');
+    });
+  }
+})();`;
+---
+
+{
+  plausible && (
+    <Fragment>
+      <script is:inline defer data-domain={plausible.domain} src={plausible.src}></script>
+      <script is:inline set:html={pageviewScript}></script>
+    </Fragment>
+  )
+}

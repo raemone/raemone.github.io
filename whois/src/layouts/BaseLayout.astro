@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
+import Analytics from '@/components/Analytics.astro';
 import CommandPalette from '@/components/react/CommandPalette';
 import { buildSearchIndex } from '@/lib/search';
 import { profile } from '@/lib/content';
@@ -61,6 +62,8 @@ const alternates: { lang: Lang; href: string }[] = [
     <meta name="theme-color" content="#fcfcfd" media="(prefers-color-scheme: light)" />
 
     <ClientRouter />
+
+    <Analytics />
 
     <script is:inline>
       // Runs before first paint so the correct theme is already applied and the
