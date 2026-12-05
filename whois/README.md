@@ -162,6 +162,12 @@ to every script name rather than leaving it to the caller.
 
 ## Deployment
 
+`.github/workflows/validate.yml` runs the same type-check, test and build on
+every pull request, publishing nothing. It is the only thing that checks a
+change before it lands: the deploy below runs these steps too, but it runs them
+while publishing, so a failure there is a failed deploy rather than a red pull
+request.
+
 `.github/workflows/deploy.yml` (at the repository root) runs on every push to
 `main`. It type-checks, tests, builds, then assembles the published site as:
 
