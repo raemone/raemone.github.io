@@ -1,0 +1,54 @@
+name: Validate portfolio
+
+# The type-check, test and build that the deploy runs, but on pull requests, so
+# a change that breaks the portfolio is caught before it lands on main.
+# Until this existed, "Deploy site" was the first thing to run these steps —
+# and it runs them while publishing, so a mistake surfaced as a failed deploy
+# rather than as a red pull request.
+on:
+  pull_request:
+  workflow_dispatch:
+
+# Deliberately no `paths:` filter. A path-filtered workflow does not run at all
+# on a pull request that misses the filter, and a check that never runs leaves a
+# branch protection rule waiting on it for good, so filtering here would make
+# this awkward to require later. Validating every pull request costs a few
+# minutes and keeps the check honest.
+
+# Read-only: this workflow validates, it publishes nothing.
+permissions:
+  contents: read
+
+# A superseded run is of no interest. The deploy must never be cancelled
+# mid-publish; a validation safely can be.
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: whois/package-lock.json
+
+      - name: Install dependencies
+        working-directory: whois
+        run: npm ci
+
+      - name: Type-check
+        working-directory: whois
+        run: npx astro check
+
+      - name: Test
+        working-directory: whois
+        run: npx vitest run
+
+      - name: Build portfolio
+        working-directory: whois
+        run: npx astro build

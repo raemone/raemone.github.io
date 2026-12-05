@@ -14,6 +14,7 @@ pre-rendered to plain HTML at build time.
 | Content | JSON + [Zod](https://zod.dev) | A typo in a data file fails the build with the file and field named |
 | Map | `d3-geo` + `world-atlas` | Projected **at build time** — no tile server, no API key, no map library in the browser |
 | Fonts | `@fontsource-variable` | Self-hosted; no Google Fonts request at runtime |
+| Analytics | [Plausible](https://plausible.io) | Cookieless and stores no personal data, so no consent banner |
 | Tests | Vitest | `npm test` |
 
 ## Commands
@@ -100,13 +101,72 @@ and stores a downscaled copy of each badge image in `public/images/badges/`.
 The images live in this repository on purpose. Credly's own embed is a
 third-party script that sets cookies, and hot-linking the images would still
 announce every reader to Credly. Storing them means the About page makes no
-third-party request at all — the only Credly URLs in the build are the
+request to Credly at all — the only Credly URLs in the build are the
 verification links on each badge, which fire only when someone clicks one.
 
 Run it after earning a badge. Images for badges that are no longer public are
 pruned on the next run.
 
+## Analytics
+
+[Plausible](https://plausible.io) counts pageviews. It is cookieless, stores no
+personal data and does not track anyone across sites, so the site needs no
+consent banner and shows none.
+
+What it records is the page, the referrer, and a coarse country, browser and
+device — all derived server-side and never written to the reader's machine. What
+it does not record is any identifier for the reader. Alongside pageviews it
+counts clicks that leave the site and file downloads (the résumé, a talk's
+`.ics`), which are click counts rather than anything about who clicked.
+
+**One-time setup:** add the site in Plausible as `raemone.github.io`. The
+`data-domain` in the build has to match that entry exactly or the dashboard
+stays empty.
+
+### Configuration
+
+Nothing here is secret — a tracker's domain and URL are public by definition —
+so the defaults are in `src/lib/analytics.ts` and need no `.env` file. Override
+them at build time when forking or self-hosting:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PUBLIC_PLAUSIBLE_DOMAIN` | `raemone.github.io` | The site as registered in Plausible |
+| `PUBLIC_PLAUSIBLE_HOST` | `https://plausible.io` | Plausible Cloud, or your own instance |
+| `PUBLIC_PLAUSIBLE_ENABLED` | on for `npm run build` | Forces the tracker on or off |
+
+`npm run dev` emits no tracker at all, so local browsing never reaches the
+stats. To check the snippet locally, build and preview with it forced on:
+
+```bash
+PUBLIC_PLAUSIBLE_ENABLED=true npm run build && npm run preview
+```
+
+To switch analytics off everywhere, build with `PUBLIC_PLAUSIBLE_ENABLED=false`
+— or delete `<Analytics />` from `src/layouts/BaseLayout.astro`, which removes
+the request and leaves nothing behind.
+
+### Why pageviews are sent by hand
+
+The site navigates with Astro's `ClientRouter`, which swaps the document instead
+of reloading it. So the tracker is loaded in Plausible's **manual mode**
+(`script.manual.js`), where it counts nothing on its own, and
+`src/components/Analytics.astro` sends one pageview per `astro:page-load` — the
+event that fires on the first load and after each client-side navigation.
+
+Letting the tracker count by itself would double-count: a view transition can
+re-run the script, so both its own load-time pageview and its `history.pushState`
+hook fire for the same navigation. Manual mode makes one navigation one
+pageview, which is why `scriptFileName` in `src/lib/analytics.ts` adds `manual`
+to every script name rather than leaving it to the caller.
+
 ## Deployment
+
+`.github/workflows/validate.yml` runs the same type-check, test and build on
+every pull request, publishing nothing. It is the only thing that checks a
+change before it lands: the deploy below runs these steps too, but it runs them
+while publishing, so a failure there is a failed deploy rather than a red pull
+request.
 
 `.github/workflows/deploy.yml` (at the repository root) runs on every push to
 `main`. It type-checks, tests, builds, then assembles the published site as:

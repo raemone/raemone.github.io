@@ -14,7 +14,7 @@ bilingual portfolio, standalone demo pages, and sample applications.
 | `LCYC/`, `okta/`, `OralB/`, `PowerUp/` | Additional demo pages and supporting assets. |
 | `apps/bootcamp-registration/` | Dataverse-backed MCP App, hosted separately from GitHub Pages. See its [README](apps/bootcamp-registration/README.md) for setup and deployment. |
 | `img/` | Shared image assets. |
-| `.github/workflows/` | Site deployment and article synchronization workflows. |
+| `.github/workflows/` | Pull request validation, site deployment and article synchronization workflows. |
 
 Other HTML files at the repository root are standalone demo pages.
 Each Node.js application manages its own dependencies; there is no root-level
@@ -38,6 +38,10 @@ For the WebChat sample or bootcamp registration app, follow the linked
 application-specific README instead.
 
 ## Deployment
+
+The [Validate portfolio workflow](.github/workflows/validate.yml) runs on every
+pull request. It type-checks, tests and builds the portfolio without publishing
+anything, so a change that breaks the build is caught before it reaches `main`.
 
 The [Deploy site workflow](.github/workflows/deploy.yml) runs on pushes to
 `main` and can also be started manually. It type-checks, tests, and builds the
