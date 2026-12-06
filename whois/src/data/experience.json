@@ -19,7 +19,7 @@
     },
     "highlights": {
       "en": [
-        "Built a decision framework for choosing between Microsoft 365 Copilot, Cowork, Agent Builder, Copilot Studio’s two harnesses, Scout and Microsoft Foundry — based on control, extensibility, execution environment, governance and workload type",
+        "Built a decision framework for choosing between Microsoft 365 Copilot, Cowork, Agent Builder, Copilot Studio’s two harnesses, Scout (now Autopilot) and Microsoft Foundry — based on control, extensibility, execution environment, governance and workload type",
         "Deliver architecture modules on orchestration, implementation methodology, MCP, computer use, governance and knowledge at the Copilot Agents Architecture Bootcamp, and shaped the programme’s operating model and reusable lab strategy",
         "Developed enterprise governance and AI FinOps guidance covering agent access control, lifecycle management, evaluation cost, consumption visibility and service-principal automation",
         "Shape model upgrade strategy and customer-facing guidance on the model ALM v-team, so agents already in production have a defined path when the model version underneath them moves",
@@ -27,7 +27,7 @@
         "Convert recurring customer blockers into structured product signals across interoperability, A2A and MCP, diagnostics, file processing, evaluation, observability and harness parity"
       ],
       "fr": [
-        "Création d’un cadre de décision pour choisir entre Microsoft 365 Copilot, Cowork, Agent Builder, les deux harness de Copilot Studio, Scout et Microsoft Foundry — selon le contrôle, l’extensibilité, l’environnement d’exécution, la gouvernance et le type de charge",
+        "Création d’un cadre de décision pour choisir entre Microsoft 365 Copilot, Cowork, Agent Builder, les deux harness de Copilot Studio, Scout (désormais Autopilot) et Microsoft Foundry — selon le contrôle, l’extensibilité, l’environnement d’exécution, la gouvernance et le type de charge",
         "Animation des modules d’architecture sur l’orchestration, la méthodologie d’implémentation, MCP, l’usage de l’ordinateur, la gouvernance et la connaissance au Copilot Agents Architecture Bootcamp, et contribution au modèle opérationnel et à la stratégie d’ateliers réutilisables du programme",
         "Élaboration de recommandations de gouvernance et d’AI FinOps : contrôle d’accès des agents, gestion du cycle de vie, coût d’évaluation, visibilité de la consommation et automatisation par principal de service",
         "Contribution à la stratégie de mise à niveau des modèles et aux recommandations clients au sein de la v-team Model ALM, pour que les agents déjà en production disposent d’un chemin défini lorsque la version du modèle sous-jacent évolue",
