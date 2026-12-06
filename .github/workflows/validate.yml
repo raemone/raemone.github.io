@@ -41,25 +41,29 @@ jobs:
         working-directory: whois
         run: npm ci
 
-      # The lockfile was once generated against a private Azure Artifacts mirror,
-      # which repointed every download at an internal host and downgraded most
-      # integrity hashes to sha1. Fail loudly if either comes back.
-      - name: Check the lockfile resolves from the public registry
-        working-directory: whois
+      # Both lockfiles were once generated against a private Azure Artifacts
+      # mirror, which repointed every download at an internal host and
+      # downgraded most integrity hashes to sha1. This repo must build for
+      # anyone, on any machine, so fail loudly if either comes back -- in any
+      # lockfile, including one added later.
+      - name: Check every lockfile resolves from the public registry
         run: |
-          foreign=$(grep -o '"resolved": "https://[^/]*' package-lock.json \
-            | grep -v 'https://registry.npmjs.org' | sort -u || true)
-          if [ -n "$foreign" ]; then
-            echo "::error::package-lock.json resolves packages from outside registry.npmjs.org:"
-            echo "$foreign"
-            exit 1
-          fi
-          weak=$(grep -c '"integrity": "sha1-' package-lock.json || true)
-          if [ "$weak" -ne 0 ]; then
-            echo "::error::$weak lockfile entries carry a sha1 integrity hash; expected sha512."
-            exit 1
-          fi
-          echo "All $(grep -c '"resolved":' package-lock.json) entries resolve from registry.npmjs.org with sha512 integrity."
+          status=0
+          while IFS= read -r lock; do
+            foreign=$(grep -o '"resolved": "https://[^/]*' "$lock" \
+              | grep -v 'https://registry.npmjs.org' | sort -u || true)
+            if [ -n "$foreign" ]; then
+              echo "::error file=$lock::resolves packages from outside registry.npmjs.org: $foreign"
+              status=1
+            fi
+            weak=$(grep -c '"integrity": "sha1-' "$lock" || true)
+            if [ "$weak" -ne 0 ]; then
+              echo "::error file=$lock::$weak entries carry a sha1 integrity hash; expected sha512"
+              status=1
+            fi
+            [ "$status" -eq 0 ] && echo "$lock: $(grep -c '\"resolved\":' "$lock") entries, all npmjs + sha512"
+          done < <(find . -name package-lock.json -not -path '*/node_modules/*' | sort)
+          exit $status
 
       - name: Type-check
         working-directory: whois
