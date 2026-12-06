@@ -23,6 +23,7 @@
         "Deliver architecture modules on orchestration, implementation methodology, MCP, computer use, governance and knowledge at the Copilot Agents Architecture Bootcamp, and shaped the programme’s operating model and reusable lab strategy",
         "Developed enterprise governance and AI FinOps guidance covering agent access control, lifecycle management, evaluation cost, consumption visibility and service-principal automation",
         "Lead cross-customer guidance on SharePoint retrieval, metadata filtering, MCP servers, connectors, authentication and grounded agent behaviour",
+        "Work hands-on with GitHub Copilot and with Anthropic and OpenAI models alongside Microsoft’s own, so platform guidance is grounded in more than one vendor’s model family",
         "Convert recurring customer blockers into structured product signals across interoperability, A2A and MCP, diagnostics, file processing, evaluation, observability and harness parity"
       ],
       "fr": [
@@ -30,6 +31,7 @@
         "Animation des modules d’architecture sur l’orchestration, la méthodologie d’implémentation, MCP, l’usage de l’ordinateur, la gouvernance et la connaissance au Copilot Agents Architecture Bootcamp, et contribution au modèle opérationnel et à la stratégie d’ateliers réutilisables du programme",
         "Élaboration de recommandations de gouvernance et d’AI FinOps : contrôle d’accès des agents, gestion du cycle de vie, coût d’évaluation, visibilité de la consommation et automatisation par principal de service",
         "Pilotage des recommandations inter-clients sur la recherche SharePoint, le filtrage par métadonnées, les serveurs MCP, les connecteurs, l’authentification et l’ancrage des réponses",
+        "Usage direct de GitHub Copilot et des modèles d’Anthropic et d’OpenAI, en complément de ceux de Microsoft, pour que les recommandations ne reposent pas sur une seule famille de modèles",
         "Transformation des blocages clients récurrents en signaux produit structurés : interopérabilité, A2A et MCP, diagnostics, traitement de fichiers, évaluation, observabilité et parité entre harness"
       ]
     },
@@ -45,6 +47,9 @@
       "Power Platform",
       "Dataverse",
       "Azure AI Services",
+      "GitHub Copilot",
+      "Anthropic Claude",
+      "OpenAI",
       "TypeScript",
       "Python",
       "PowerShell",
