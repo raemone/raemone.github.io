@@ -37,6 +37,21 @@ export const profileSchema = z.object({
   timezone: z.string().min(1),
   bio: i18nStringArray,
   /**
+   * What the work actually consists of, as distinct from `traits`, which is
+   * character. One short label plus the sentence that gives it substance.
+   */
+  practice: z
+    .array(z.object({ label: i18nString, detail: i18nString }))
+    .default([]),
+  /**
+   * Sectors the architecture work has covered. `examples` names the kinds of
+   * business within a broad sector where that detail carries more than the
+   * sector label does on its own.
+   */
+  industries: z
+    .array(z.object({ name: i18nString, examples: i18nString.optional() }))
+    .default([]),
+  /**
    * Professional character, as distinct from what he does outside work: a short
    * label plus the sentence that gives it substance.
    */

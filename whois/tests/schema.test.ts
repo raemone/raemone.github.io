@@ -357,6 +357,55 @@ describe('profileSchema traits', () => {
   it('defaults to no community entries', () => {
     expect(profileSchema.parse(base).community).toEqual([]);
   });
+
+  it('normalises a bare string on both halves of a practice entry', () => {
+    const parsed = profileSchema.parse({
+      ...base,
+      practice: [{ label: 'Governance, ALM and FinOps', detail: 'What decides whether it scales.' }],
+    });
+    expect(parsed.practice[0]).toEqual({
+      label: { en: 'Governance, ALM and FinOps', fr: 'Governance, ALM and FinOps' },
+      detail: { en: 'What decides whether it scales.', fr: 'What decides whether it scales.' },
+    });
+  });
+
+  it('rejects a practice entry that carries a label but no detail', () => {
+    expect(() =>
+      profileSchema.parse({ ...base, practice: [{ label: 'Centre of excellence enablement' }] }),
+    ).toThrow();
+  });
+
+  it('defaults to no practice entries', () => {
+    expect(profileSchema.parse(base).practice).toEqual([]);
+  });
+
+  it('leaves the examples on an industry optional', () => {
+    const parsed = profileSchema.parse({
+      ...base,
+      industries: [
+        {
+          name: { en: 'Travel and hospitality', fr: 'Voyage et hôtellerie' },
+          examples: { en: 'Cruise lines, hotels, car rental', fr: 'Croisiéristes, hôtels, location de véhicules' },
+        },
+        { name: 'Supply chain' },
+      ],
+    });
+    expect(parsed.industries[0].examples?.en).toBe('Cruise lines, hotels, car rental');
+    expect(parsed.industries[0].name.fr).toBe('Voyage et hôtellerie');
+    // A sector whose label needs no gloss carries none, and must not be rejected for it.
+    expect(parsed.industries[1].name).toEqual({ en: 'Supply chain', fr: 'Supply chain' });
+    expect(parsed.industries[1].examples).toBeUndefined();
+  });
+
+  it('rejects an industry with no name', () => {
+    expect(() =>
+      profileSchema.parse({ ...base, industries: [{ examples: 'Cruise lines' }] }),
+    ).toThrow();
+  });
+
+  it('defaults to no industries', () => {
+    expect(profileSchema.parse(base).industries).toEqual([]);
+  });
 });
 
 describe('educationSchema', () => {
