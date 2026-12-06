@@ -170,19 +170,23 @@
     "end": "2024-07",
     "current": false,
     "summary": {
-      "en": "A bridge between business and IT, helping customers realise value from the Power Platform — from C-level stakeholders through to low-code makers and architects, and hands-on enough to build the proofs of concept myself.",
-      "fr": "Un pont entre le métier et l'IT, pour aider les clients à tirer de la valeur de la Power Platform — des dirigeants aux makers low-code et architectes, avec une approche suffisamment concrète pour construire les preuves de concept moi-même."
+      "en": "A technical role in substance as well as in name: building the proofs of concept and demos myself, shaping architecture and design with customer teams, and staying with projects through production rollout — while bridging business and IT, from C-level stakeholders through to low-code makers and architects.",
+      "fr": "Un rôle technique dans les faits autant que dans le titre : construction moi-même des preuves de concept et des démonstrations, travail sur l'architecture et la conception avec les équipes clientes, et accompagnement des projets jusqu'au déploiement en production — tout en faisant le pont entre le métier et l'IT, des dirigeants aux makers low-code et architectes."
     },
     "highlights": {
       "en": [
         "Delivered a multi-year, multi-million implementation of a custom Copilot for the main website of a major cruise line — awarded Microsoft's \"Living our Culture\" award for the project",
+        "Built the proofs of concept, demos and reference implementations behind major Power Platform and Copilot pursuits, then stayed with the architecture, design and production rollout that followed",
         "Recognised by peers and customers as lead SME for Microsoft Copilot Studio, supporting complex deployments across the US",
+        "Took on architecture reviews, implementation guidance and production escalations beyond the remit of the role — the work Power CAT itself does, which is how the move into that team followed",
         "Regular Executive Briefing Center speaker on Power Platform, AI transformation, automation and app modernisation",
         "Power Platform Champion in the Power Up program, helping career switchers become Power Platform developers"
       ],
       "fr": [
         "Livraison d'une implémentation pluriannuelle de plusieurs millions d'un Copilot sur mesure pour le site principal d'une grande compagnie de croisière — récompensée par le prix « Living our Culture » de Microsoft",
+        "Construction des preuves de concept, des démonstrations et des implémentations de référence à l'appui des principaux projets Power Platform et Copilot, puis accompagnement de l'architecture, de la conception et du déploiement en production",
         "Reconnu par mes pairs et les clients comme référent technique sur Microsoft Copilot Studio, en appui de déploiements complexes à travers les États-Unis",
+        "Prise en charge de revues d'architecture, de recommandations d'implémentation et d'escalades de production au-delà du périmètre du poste — le travail même de Power CAT, ce qui a conduit à rejoindre l'équipe",
         "Intervenant régulier au Executive Briefing Center sur la Power Platform, la transformation par l'IA, l'automatisation et la modernisation applicative",
         "Power Platform Champion du programme Power Up, accompagnant les reconversions vers le développement Power Platform"
       ]
@@ -190,6 +194,8 @@
     "skills": [
       "Microsoft Power Platform",
       "Power Virtual Agents",
+      "Proof of concept development",
+      "Production rollout",
       "Business Applications",
       "Pre-sales",
       "Solution design"
