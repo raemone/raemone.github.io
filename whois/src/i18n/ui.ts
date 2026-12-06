@@ -128,7 +128,7 @@ export const ui = {
   'code.category.hack': { en: 'Hack', fr: 'Hack' },
   'code.platform.copilot-studio': { en: 'Copilot Studio', fr: 'Copilot Studio' },
   'code.platform.cowork': { en: 'Cowork', fr: 'Cowork' },
-  'code.platform.scout': { en: 'Scout', fr: 'Scout' },
+  'code.platform.scout': { en: 'Scout / Autopilot', fr: 'Scout / Autopilot' },
   'speaking.title': { en: 'Speaking', fr: 'Conférences' },
   'speaking.lead': {
     en: 'Conferences, user groups and webinars where I have shared my work.',
