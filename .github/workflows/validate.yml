@@ -41,6 +41,30 @@ jobs:
         working-directory: whois
         run: npm ci
 
+      # Both lockfiles were once generated against a private Azure Artifacts
+      # mirror, which repointed every download at an internal host and
+      # downgraded most integrity hashes to sha1. This repo must build for
+      # anyone, on any machine, so fail loudly if either comes back -- in any
+      # lockfile, including one added later.
+      - name: Check every lockfile resolves from the public registry
+        run: |
+          status=0
+          while IFS= read -r lock; do
+            foreign=$(grep -o '"resolved": "https://[^/]*' "$lock" \
+              | grep -v 'https://registry.npmjs.org' | sort -u || true)
+            if [ -n "$foreign" ]; then
+              echo "::error file=$lock::resolves packages from outside registry.npmjs.org: $foreign"
+              status=1
+            fi
+            weak=$(grep -c '"integrity": "sha1-' "$lock" || true)
+            if [ "$weak" -ne 0 ]; then
+              echo "::error file=$lock::$weak entries carry a sha1 integrity hash; expected sha512"
+              status=1
+            fi
+            [ "$status" -eq 0 ] && echo "$lock: $(grep -c '\"resolved\":' "$lock") entries, all npmjs + sha512"
+          done < <(find . -name package-lock.json -not -path '*/node_modules/*' | sort)
+          exit $status
+
       - name: Type-check
         working-directory: whois
         run: npx astro check

@@ -23,10 +23,22 @@ const articlesPath = resolve(dataDir, 'articles.json');
 const FETCH_TIMEOUT_MS = 15_000;
 const EXCERPT_MAX_LENGTH = 220;
 
+/** Feeds that could not be read this run, so a total outage is not silent. */
+const failures = [];
+
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   trimValues: true,
+  // fast-xml-parser caps entity expansion to blunt billion-laughs attacks, and
+  // its defaults (1000 expansions, 100 KB expanded) are far below what an
+  // ordinary blog feed carries: this one holds over 5000 entities, so parsing
+  // failed outright and the sync quietly found nothing. Raise the ceiling well
+  // past a real feed while keeping a bound, since this is remote input.
+  processEntities: {
+    maxTotalExpansions: 100_000,
+    maxExpandedLength: 5_000_000,
+  },
 });
 
 /** Strips tags and collapses whitespace so a feed's HTML body becomes a plain excerpt. */
@@ -124,6 +136,7 @@ async function fetchFeed(feed) {
 
     if (!response.ok) {
       console.warn(`  ! ${feed.source}: HTTP ${response.status}, skipping`);
+      failures.push(`${feed.source}: HTTP ${response.status}`);
       return [];
     }
 
@@ -155,7 +168,9 @@ async function fetchFeed(feed) {
   } catch (error) {
     // A single unreachable feed must not fail the whole run, or one flaky host
     // would block the scheduled commit.
-    console.warn(`  ! ${feed.source}: ${error instanceof Error ? error.message : error}`);
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`  ! ${feed.source}: ${reason}`);
+    failures.push(`${feed.source}: ${reason}`);
     return [];
   } finally {
     clearTimeout(timer);
@@ -176,6 +191,13 @@ async function main() {
 
   console.log(`Syncing ${enabled.length} feed(s):`);
   const fetched = (await Promise.all(enabled.map(fetchFeed))).flat();
+
+  // One flaky host among several must not block the scheduled commit, but every
+  // feed failing means the sync did nothing at all, which should not pass as a
+  // successful run.
+  if (failures.length === enabled.length) {
+    throw new Error(`no feed could be read: ${failures.join('; ')}`);
+  }
 
   // A hand-written entry always wins over the same URL from a feed.
   const manualUrls = new Set(manual.map((article) => article.url));

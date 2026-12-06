@@ -36,6 +36,50 @@ const facts = [
         </div>
 
         {
+          profile.practice.length > 0 && (
+            <div class="reveal mt-12">
+              <h2 class="label-mono mb-4">{t('about.practice', lang)}</h2>
+              <ul class="space-y-4">
+                {profile.practice.map((entry) => (
+                  <li class="group border-l-2 border-border pl-4 transition-colors hover:border-accent">
+                    <p class="text-sm font-medium text-text transition-colors group-hover:text-accent">
+                      {pick(entry.label, lang)}
+                    </p>
+                    <p class="mt-1 text-sm leading-relaxed text-muted">{pick(entry.detail, lang)}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        {
+          profile.industries.length > 0 && (
+            <div class="reveal mt-12">
+              <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 class="label-mono">{t('about.industries', lang)}</h2>
+                <span class="font-mono text-xs text-faint">{t('about.industriesNote', lang)}</span>
+              </div>
+              <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+                {profile.industries.map((entry) => (
+                  <li class="flex gap-3 text-sm leading-relaxed">
+                    <span class="mt-2 size-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                    <span>
+                      <span class="text-text">{pick(entry.name, lang)}</span>
+                      {entry.examples && (
+                        <span class="mt-0.5 block font-mono text-xs text-faint">
+                          {pick(entry.examples, lang)}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+
+        {
           profile.traits.length > 0 && (
             <div class="reveal mt-12">
               <h2 class="label-mono mb-4">{t('about.howIWork', lang)}</h2>

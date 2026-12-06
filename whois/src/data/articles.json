@@ -1,5 +1,24 @@
 [
   {
+    "id": "cat-copilot-agents-bootcamp",
+    "title": "Inside the Copilot & Agents Bootcamp: Every Session and Lab, Ready for You to Run",
+    "url": "https://microsoft.github.io/mcscatblog/posts/copilot-agents-bootcamp/",
+    "source": "The Custom Engine",
+    "date": "2026-11-21",
+    "excerpt": {
+      "en": "The refreshed three-day bootcamp, opened up: the Chat to Cowork to Copilot Studio narrative, every module and lab linked, and how to run the whole thing in your own organisation. Co-written as the bootcamp’s lead.",
+      "fr": "Le bootcamp de trois jours entièrement revu, ouvert à tous : le fil conducteur Chat, Cowork puis Copilot Studio, chaque module et chaque lab accessibles par un lien, et comment l’animer dans sa propre organisation. Coécrit en tant que responsable du bootcamp."
+    },
+    "tags": [
+      "Copilot Studio",
+      "Bootcamp",
+      "Agents",
+      "Enablement"
+    ],
+    "featured": true,
+    "auto": false
+  },
+  {
     "id": "cat-podcast-script-skill",
     "title": "Turn Your Daily Digest Into a Podcast You'll Actually Listen To",
     "url": "https://microsoft.github.io/mcscatblog/posts/podcast-script-skill/",
