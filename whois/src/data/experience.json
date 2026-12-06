@@ -52,8 +52,7 @@
       "OpenAI",
       "TypeScript",
       "Python",
-      "PowerShell",
-      "KQL"
+      "PowerShell"
     ]
   },
   {
@@ -102,7 +101,6 @@
       "Power Automate",
       "Azure AI Foundry",
       "Azure AI Search",
-      "KQL",
       "Team leadership"
     ]
   },
@@ -144,7 +142,6 @@
     },
     "skills": [
       "Copilot Studio",
-      "Power Virtual Agents",
       "Copilot Studio Kit",
       "Power Apps",
       "Power Automate",
