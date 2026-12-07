@@ -25,8 +25,6 @@ export interface MapLabels {
   showing: string;
   of: string;
   hint: string;
-  listView: string;
-  mapView: string;
   outcome: string;
   none: string;
   zoomIn: string;
@@ -44,12 +42,9 @@ interface Props {
   labels: MapLabels;
 }
 
-type View = 'map' | 'list';
-
 export default function ProjectMap({ geometry, projects, labels }: Props) {
   const [industry, setIndustry] = useState('all');
   const [year, setYear] = useState('all');
-  const [view, setView] = useState<View>('map');
   const [activeId, setActiveId] = useState<string | null>(null);
   /** Set by a click or keyboard activation; survives mouse-out so touch users can read the card. */
   const [pinnedId, setPinnedId] = useState<string | null>(null);
@@ -243,32 +238,12 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
           </button>
         )}
 
-        <div className="ml-auto flex items-end gap-4">
-          <p className="pb-2 font-mono text-xs text-faint tabular-nums">
-            {labels.showing} {filtered.length} {labels.of} {projects.length}
-          </p>
-          <div className="flex rounded-lg border border-border p-0.5" role="tablist">
-            {(['map', 'list'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                role="tab"
-                aria-selected={view === mode}
-                onClick={() => setView(mode)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  view === mode ? 'bg-accent text-accent-contrast' : 'text-muted hover:text-text'
-                }`}
-              >
-                {mode === 'map' ? labels.mapView : labels.listView}
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="ml-auto pb-2 font-mono text-xs text-faint tabular-nums">
+          {labels.showing} {filtered.length} {labels.of} {projects.length}
+        </p>
       </div>
 
-      {view === 'map' ? (
-        <>
-          <div className="relative">
+      <div className="relative">
             <div className="overflow-hidden rounded-xl border border-border bg-bg-subtle">
             <svg
               ref={svgRef}
@@ -436,13 +411,17 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
             )}
           </div>
 
-          <p className="mt-3 text-xs text-faint">{labels.hint}</p>
+      <p className="mt-3 text-xs text-faint">{labels.hint}</p>
 
-          {filtered.length === 0 && <p className="mt-6 text-sm text-muted">{labels.none}</p>}
-        </>
-      ) : (
+      {/*
+        The list sits under the map rather than behind a toggle: both views read
+        the same filtered set, so the map answers "where" and the list answers
+        "what" without the reader having to choose. The list carries the empty
+        state for both.
+      */}
+      <div className="mt-10">
         <ProjectList projects={filtered} outcomeLabel={labels.outcome} emptyLabel={labels.none} />
-      )}
+      </div>
     </div>
   );
 }
@@ -609,6 +588,29 @@ function Tooltip({
   );
 }
 
+/**
+ * One engagement rolled out in several countries is stored as one project per
+ * location, because the map plots a pin for each. The list has no such need, so
+ * those rows would otherwise read as duplicates differing only by a city. Group
+ * them back into one card and let it carry every location.
+ *
+ * The key is everything a reader sees apart from the place: the same customer in
+ * the same year with a different project still gets its own card.
+ */
+function groupByEngagement(projects: MapProject[]): MapProject[][] {
+  const groups = new Map<string, MapProject[]>();
+
+  for (const project of projects) {
+    const key = [project.customer, project.project, project.description, project.year, project.industryKey].join('\u0000');
+    const group = groups.get(key);
+    if (group) group.push(project);
+    else groups.set(key, [project]);
+  }
+
+  // Map preserves insertion order, so the list keeps the order it was given.
+  return [...groups.values()];
+}
+
 function ProjectList({
   projects,
   outcomeLabel,
@@ -622,7 +624,7 @@ function ProjectList({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {projects.map((project) => (
+      {groupByEngagement(projects).map(([project, ...alsoIn]) => (
         <article key={project.id} id={project.id} className="card p-5">
           <div className="flex items-baseline justify-between gap-3">
             <p className="label-mono">{project.industry}</p>
@@ -639,8 +641,20 @@ function ProjectList({
             </p>
           )}
 
+          {/*
+            Every location of the engagement, in the order the data gives them.
+            The folded rows keep an anchor of their own: the command palette
+            links to /projects#<project id> for each location, and those links
+            must still land on this card.
+          */}
           <p className="mt-3 font-mono text-xs text-faint">
-            {project.city}, {project.country}
+            {[project, ...alsoIn].map((location, index) => (
+              <span key={location.id}>
+                {index > 0 && <span className="text-border-strong"> · </span>}
+                {index > 0 && <span id={location.id} />}
+                {location.city}, {location.country}
+              </span>
+            ))}
           </p>
 
           {project.tech.length > 0 && (
