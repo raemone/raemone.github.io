@@ -456,5 +456,518 @@
       "Oracle",
       "XML"
     ]
+  },
+  {
+    "id": "cat-hospitality-concierge",
+    "customer": "Hospitality and entertainment group — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Guest-facing concierge agent",
+      "fr": "Agent de conciergerie client"
+    },
+    "description": {
+      "en": "A guest-facing concierge agent for a hospitality and entertainment group, reaching guests over SMS, a mobile app and live chat. The work covered the channel architecture, backend integration for transactional requests, and a consistent escalation path to human staff.",
+      "fr": "Un agent de conciergerie destiné aux clients d’un groupe d’hôtellerie et de loisirs, accessible par SMS, application mobile et chat en direct. Le travail a porté sur l’architecture des canaux, l’intégration applicative des demandes transactionnelles et un parcours d’escalade cohérent vers les équipes humaines."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 42.8283,
+    "lng": -104.5795,
+    "year": 2024,
+    "industry": {
+      "en": "Travel & hospitality",
+      "fr": "Voyage et hôtellerie"
+    },
+    "industryKey": "travel-hospitality",
+    "tech": [
+      "Copilot Studio",
+      "Azure Communication Services",
+      "Dynamics 365 Omnichannel",
+      "Azure AI"
+    ],
+    "outcome": {
+      "en": "Rolled out to production",
+      "fr": "Déployé en production"
+    }
+  },
+  {
+    "id": "cat-public-sector-citizen-assistant",
+    "customer": "Municipal government — Canada",
+    "customerPublic": false,
+    "project": {
+      "en": "Citizen services assistant",
+      "fr": "Assistant de services aux citoyens"
+    },
+    "description": {
+      "en": "A public assistant for a municipal government, combining generative answers grounded in a very large public website with deterministic flows for address-specific and transactional requests. The guiding decision was to extend the existing platform incrementally rather than rebuild the website behind an agent.",
+      "fr": "Un assistant public pour une collectivité municipale, combinant des réponses génératives ancrées dans un site web public très volumineux et des parcours déterministes pour les demandes transactionnelles ou liées à une adresse. Le choix directeur a été d’étendre la plateforme existante par étapes plutôt que de reconstruire le site derrière un agent."
+    },
+    "country": "Canada",
+    "countryCode": "CA",
+    "city": "National programme",
+    "lat": 58.1304,
+    "lng": -110.3468,
+    "year": 2025,
+    "industry": {
+      "en": "Government and citizen services",
+      "fr": "Secteur public et services aux citoyens"
+    },
+    "industryKey": "public-sector",
+    "tech": [
+      "Copilot Studio",
+      "Generative answers",
+      "REST APIs"
+    ],
+    "outcome": {
+      "en": "Live in production",
+      "fr": "En production"
+    }
+  },
+  {
+    "id": "cat-beverages-employee-helpdesk",
+    "customer": "Beverages and consumer goods company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Employee help desk agent",
+      "fr": "Agent de support interne"
+    },
+    "description": {
+      "en": "An HR and IT help desk for employees of a beverages and consumer goods company, rebuilt from rigid menu navigation onto generative orchestration while keeping the existing service-desk integration. Work spanned architecture, ticketing and live-agent handoff, multi-turn evaluation and the governance model.",
+      "fr": "Un service d’assistance RH et informatique pour les salariés d’un groupe de boissons et de biens de consommation, repensé depuis une navigation par menus rigides vers une orchestration générative, tout en conservant l’intégration au service desk existant. Le travail a couvert l’architecture, la gestion des tickets et le transfert vers un conseiller, l’évaluation multi-tours et le modèle de gouvernance."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 35.8283,
+    "lng": -100.5795,
+    "year": 2025,
+    "industry": {
+      "en": "Consumer packaged goods",
+      "fr": "Biens de consommation"
+    },
+    "industryKey": "consumer-packaged-goods",
+    "tech": [
+      "Copilot Studio",
+      "Generative orchestration",
+      "Dynamics 365 Customer Service",
+      "Evaluations"
+    ],
+    "outcome": {
+      "en": "Live in production",
+      "fr": "En production"
+    }
+  },
+  {
+    "id": "cat-cpg-brand-and-internal-agents",
+    "customer": "Consumer packaged goods company — United Kingdom",
+    "customerPublic": false,
+    "project": {
+      "en": "Brand support and internal agent portfolio",
+      "fr": "Agent de marque et portefeuille interne"
+    },
+    "description": {
+      "en": "Advisory and architecture work for a consumer packaged goods company across two very different estates: a public, brand-facing support agent and an internal portfolio built on parent and specialist agents. Included a standing monthly cadence with the internal centre of excellence covering roadmap, troubleshooting and lifecycle practice.",
+      "fr": "Conseil et architecture pour un groupe de biens de consommation sur deux ensembles très différents : un agent public de support de marque et un portefeuille interne construit sur des agents parents et spécialisés. Comprenait un rythme mensuel régulier avec le centre d’excellence interne : feuille de route, résolution de problèmes et pratiques de cycle de vie."
+    },
+    "country": "United Kingdom",
+    "countryCode": "GB",
+    "city": "National programme",
+    "lat": 54.0,
+    "lng": -2.0,
+    "year": 2025,
+    "industry": {
+      "en": "Consumer packaged goods",
+      "fr": "Biens de consommation"
+    },
+    "industryKey": "consumer-packaged-goods",
+    "tech": [
+      "Copilot Studio",
+      "Multi-agent orchestration",
+      "SharePoint",
+      "Application Insights"
+    ],
+    "outcome": {
+      "en": "Brand agent released to production",
+      "fr": "Agent de marque mis en production"
+    }
+  },
+  {
+    "id": "cat-professional-services-employee-agents",
+    "customer": "Professional services firm — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Employee service agent portfolio",
+      "fr": "Portefeuille d’agents de services aux collaborateurs"
+    },
+    "description": {
+      "en": "Employee-service agents for a professional services firm, covering a digital service desk, meeting-room technology and corporate mobility. The shaping decision was to build scenario-specific agents with live handoff and location-aware knowledge rather than one undifferentiated chatbot.",
+      "fr": "Des agents de services aux collaborateurs pour un cabinet de services professionnels : service desk numérique, technologies de salles de réunion et mobilité d’entreprise. Le choix structurant a été de construire des agents spécifiques à chaque scénario, avec transfert en direct et connaissance adaptée au site, plutôt qu’un agent unique indifférencié."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 43.8283,
+    "lng": -96.5795,
+    "year": 2025,
+    "industry": {
+      "en": "Professional services",
+      "fr": "Services professionnels"
+    },
+    "industryKey": "professional-services",
+    "tech": [
+      "Copilot Studio",
+      "Microsoft Teams",
+      "Governance",
+      "ALM"
+    ],
+    "outcome": {
+      "en": "First agents launched to production",
+      "fr": "Premiers agents lancés en production"
+    }
+  },
+  {
+    "id": "cat-biopharma-employee-navigation",
+    "customer": "Biopharmaceutical company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Employee navigation assistant",
+      "fr": "Assistant de navigation interne"
+    },
+    "description": {
+      "en": "An employee navigation assistant for a biopharmaceutical company, grounded across document, HR and service-management systems and able to act on the user's behalf. The hard part was identity: reliable delegated token exchange across environments, and separating genuine agent failures from network inspection and consent behaviour.",
+      "fr": "Un assistant de navigation interne pour un laboratoire biopharmaceutique, ancré dans les systèmes documentaires, RH et de gestion des services, et capable d’agir pour le compte de l’utilisateur. La difficulté portait sur l’identité : un échange de jetons délégués fiable entre environnements, et la distinction entre véritables défauts de l’agent, inspection réseau et comportements de consentement."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 37.8283,
+    "lng": -92.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Life sciences",
+      "fr": "Sciences de la vie"
+    },
+    "industryKey": "life-sciences",
+    "tech": [
+      "Copilot Studio",
+      "MCP",
+      "On-behalf-of auth",
+      "SharePoint",
+      "ServiceNow"
+    ],
+    "outcome": {
+      "en": "Launched to production",
+      "fr": "Lancé en production"
+    }
+  },
+  {
+    "id": "cat-industrial-tech-support-and-finance",
+    "customer": "Industrial and construction technology company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Support agent rescue and finance assistant",
+      "fr": "Reprise d’un agent de support et assistant financier"
+    },
+    "description": {
+      "en": "Two pieces of work for an industrial and construction technology company: simplifying an over-engineered support agent whose architecture was driving response latency, then the architecture for a finance assistant covering job costs, payables and forecasting. A recurring theme was that passing a test in the authoring tool does not prove the same behaviour in a production channel.",
+      "fr": "Deux travaux pour un éditeur de technologies industrielles et de la construction : la simplification d’un agent de support sur-conçu dont l’architecture provoquait des temps de réponse élevés, puis l’architecture d’un assistant financier couvrant coûts de chantier, comptabilité fournisseurs et prévisions. Un constat récurrent : réussir un test dans l’outil d’édition ne prouve pas le même comportement dans un canal de production."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 45.8283,
+    "lng": -94.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Industrial technology",
+      "fr": "Technologies industrielles"
+    },
+    "industryKey": "industrial-technology",
+    "tech": [
+      "Copilot Studio",
+      "ERP integration",
+      "Microsoft 365 channels"
+    ]
+  },
+  {
+    "id": "cat-healthcare-knowledge-assistant",
+    "customer": "Healthcare provider and health plan — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Policy knowledge assistant",
+      "fr": "Assistant de connaissance documentaire"
+    },
+    "description": {
+      "en": "A knowledge assistant for a healthcare provider and health plan, retrieving from large and loosely structured policy documents. The work treated retrieval as architecture rather than prompt tuning: custom metadata filtering, deliberate source scoping, separated document and page sources, and evaluation-led tuning with telemetry.",
+      "fr": "Un assistant de connaissance pour un groupe de santé et son organisme d’assurance, interrogeant des documents de politique volumineux et peu structurés. Le travail a traité la recherche comme une question d’architecture et non d’ajustement de prompts : filtrage par métadonnées sur mesure, périmètre de sources délibéré, séparation des documents et des pages, et réglage guidé par l’évaluation et la télémétrie."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 33.8283,
+    "lng": -102.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Healthcare and insurance",
+      "fr": "Santé et assurance"
+    },
+    "industryKey": "healthcare",
+    "tech": [
+      "Copilot Studio",
+      "SharePoint retrieval",
+      "Evaluations",
+      "Application Insights"
+    ],
+    "outcome": {
+      "en": "Launched to production",
+      "fr": "Lancé en production"
+    }
+  },
+  {
+    "id": "cat-food-pet-nutrition-retrieval",
+    "customer": "Food and pet nutrition group — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Knowledge retrieval assistants",
+      "fr": "Assistants de recherche documentaire"
+    },
+    "description": {
+      "en": "Retrieval assistants for a food and pet nutrition group, grounded in internal document libraries and service-management records, plus a reusable authoring skill shared back to the customer's teams. Multilingual accuracy drove the design: translating at the retrieval boundary against an English knowledge base, with scoping and filtering made explicit.",
+      "fr": "Des assistants de recherche pour un groupe agroalimentaire et de nutrition animale, ancrés dans les bibliothèques documentaires internes et les enregistrements de gestion des services, accompagnés d’une compétence réutilisable transmise aux équipes du client. La précision multilingue a guidé la conception : traduction à la frontière de la recherche face à une base de connaissance anglophone, avec un périmètre et un filtrage explicites."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 41.8283,
+    "lng": -90.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Consumer packaged goods",
+      "fr": "Biens de consommation"
+    },
+    "industryKey": "consumer-packaged-goods",
+    "tech": [
+      "Copilot Studio",
+      "SharePoint",
+      "ServiceNow",
+      "Multilingual retrieval"
+    ],
+    "outcome": {
+      "en": "Retrieval assistants live and adopted",
+      "fr": "Assistants en production et adoptés"
+    }
+  },
+  {
+    "id": "cat-manufacturing-claim-screening",
+    "customer": "Agricultural machinery manufacturer — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Brand and sustainability claim screening",
+      "fr": "Contrôle des allégations de marque et de durabilité"
+    },
+    "description": {
+      "en": "Requirements and architecture review for an agricultural machinery manufacturer screening public claims for accuracy and brand compliance. A single monolithic agent was over-flagging and choking on large inputs, so the work split bulk backlog analysis into a code and command-line workflow and kept on-demand review in the agent platform, with autonomous monitoring deliberately deferred.",
+      "fr": "Revue des exigences et de l’architecture pour un constructeur de machines agricoles contrôlant l’exactitude et la conformité de marque de ses allégations publiques. Un agent monolithique unique signalait trop d’éléments et saturait sur les gros volumes : le travail a séparé l’analyse de masse vers un flux en ligne de commande et conservé la revue à la demande dans la plateforme d’agents, la surveillance autonome étant volontairement reportée."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 37.8283,
+    "lng": -106.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Manufacturing",
+      "fr": "Industrie manufacturière"
+    },
+    "industryKey": "manufacturing",
+    "tech": [
+      "Copilot Studio",
+      "Modern orchestration",
+      "Evaluations",
+      "CLI workflows"
+    ]
+  },
+  {
+    "id": "cat-professional-services-coe-governance",
+    "customer": "Professional services firm — United States and EMEA",
+    "customerPublic": false,
+    "project": {
+      "en": "Centre of excellence and governance enablement",
+      "fr": "Centre d’excellence et gouvernance"
+    },
+    "description": {
+      "en": "Centre of excellence and citizen-enablement work for a professional services firm operating across member firms, where client isolation is a hard requirement. Delivered governance walkthroughs and architecture workshops covering enforceable sharing controls, upload routing, data loss prevention and lifecycle gates.",
+      "fr": "Travail de centre d’excellence et d’activation des créateurs internes pour un cabinet de services professionnels organisé en cabinets membres, où l’isolation des clients est une exigence stricte. Animation de revues de gouvernance et d’ateliers d’architecture : contrôles de partage applicables, routage des téléversements, prévention de la fuite de données et jalons de cycle de vie."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "Multi-region programme",
+    "lat": 47.8283,
+    "lng": -98.5795,
+    "year": 2025,
+    "industry": {
+      "en": "Professional services",
+      "fr": "Services professionnels"
+    },
+    "industryKey": "professional-services",
+    "tech": [
+      "Copilot Studio",
+      "Purview and DLP",
+      "ALM",
+      "Governance"
+    ]
+  },
+  {
+    "id": "cat-grocery-employee-front-door",
+    "customer": "Grocery retailer — Canada",
+    "customerPublic": false,
+    "project": {
+      "en": "Employee digital front door",
+      "fr": "Porte d’entrée numérique pour les salariés"
+    },
+    "description": {
+      "en": "Interim advisory lead for a grocery retailer replacing an incumbent employee assistant with a bilingual digital front door, handling approvals and knowledge across HR, service-management and procurement systems. Regional model availability, zero-trust network architecture and bilingual rollout were treated as separate problems from agent design.",
+      "fr": "Pilotage de conseil par intérim pour un distributeur alimentaire remplaçant un assistant interne existant par une porte d’entrée numérique bilingue, gérant approbations et connaissances dans les systèmes RH, de gestion des services et d’achats. La disponibilité régionale des modèles, l’architecture réseau zero-trust et le déploiement bilingue ont été traités séparément de la conception de l’agent."
+    },
+    "country": "Canada",
+    "countryCode": "CA",
+    "city": "National programme",
+    "lat": 54.1304,
+    "lng": -102.3468,
+    "year": 2026,
+    "industry": {
+      "en": "Retail",
+      "fr": "Distribution"
+    },
+    "industryKey": "retail",
+    "tech": [
+      "Copilot Studio",
+      "Workday",
+      "ServiceNow",
+      "SAP Ariba",
+      "Entra ID"
+    ]
+  },
+  {
+    "id": "cat-insurance-hr-agent",
+    "customer": "Insurance company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "HR assistant with specialist routing",
+      "fr": "Assistant RH à routage spécialisé"
+    },
+    "description": {
+      "en": "Discovery, architecture and governance for an insurance company's HR assistant, built as a parent experience routing to domain-specialist agents with authenticated actions. Model and tool compatibility were treated as testable architecture boundaries rather than configuration details, alongside consumption attribution and deployment governance.",
+      "fr": "Cadrage, architecture et gouvernance pour l’assistant RH d’un assureur, conçu comme une expérience parente routant vers des agents spécialisés par domaine avec des actions authentifiées. La compatibilité des modèles et des outils a été traitée comme une frontière d’architecture testable plutôt qu’un détail de configuration, aux côtés de l’attribution de la consommation et de la gouvernance des déploiements."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 33.8283,
+    "lng": -104.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Insurance",
+      "fr": "Assurance"
+    },
+    "industryKey": "insurance",
+    "tech": [
+      "Copilot Studio",
+      "Multi-agent routing",
+      "Authenticated actions",
+      "FinOps"
+    ]
+  },
+  {
+    "id": "cat-retail-service-desk-assistant",
+    "customer": "Home improvement retailer — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Service desk assistant in the ITSM console",
+      "fr": "Assistant de service desk intégré à l’ITSM"
+    },
+    "description": {
+      "en": "An assistant embedded directly in the service-management console used by a home improvement retailer's internal IT representatives: case summarisation, safe customer-facing notes and knowledge search. Passing the active incident identifier into the agent was what made it reliable, since a multi-tab console could otherwise summarise the wrong case.",
+      "fr": "Un assistant intégré directement dans la console de gestion des services utilisée par les techniciens informatiques internes d’un distributeur de bricolage : synthèse des incidents, notes communicables au demandeur et recherche documentaire. C’est la transmission de l’identifiant de l’incident actif à l’agent qui l’a rendu fiable, une console multi-onglets pouvant sinon résumer le mauvais dossier."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 45.8283,
+    "lng": -92.5795,
+    "year": 2025,
+    "industry": {
+      "en": "Retail",
+      "fr": "Distribution"
+    },
+    "industryKey": "retail",
+    "tech": [
+      "Copilot Studio",
+      "ServiceNow",
+      "Adaptive Cards"
+    ],
+    "outcome": {
+      "en": "Piloted and launched",
+      "fr": "Pilote et mise en service"
+    }
+  },
+  {
+    "id": "cat-wealth-management-prototypes",
+    "customer": "Bank and wealth manager — Canada",
+    "customerPublic": false,
+    "project": {
+      "en": "Advisor and credit agent prototypes",
+      "fr": "Prototypes pour conseillers et crédit"
+    },
+    "description": {
+      "en": "An onsite co-build with a bank's wealth division, prototyping three scenarios with the wider Microsoft team: advisor outreach across a book of business, drafting credit reviews and deal memos, and triaging surveillance alerts with an auditable rationale. Implementation advisory rather than a production hand-off.",
+      "fr": "Un co-développement sur site avec la division gestion de patrimoine d’une banque, prototypant trois scénarios avec l’équipe Microsoft élargie : prise de contact des conseillers sur leur portefeuille, rédaction de revues de crédit et de notes d’opération, et tri des alertes de surveillance avec justification auditable. Conseil à la mise en œuvre, et non transfert en production."
+    },
+    "country": "Canada",
+    "countryCode": "CA",
+    "city": "National programme",
+    "lat": 53.1304,
+    "lng": -108.3468,
+    "year": 2026,
+    "industry": {
+      "en": "Financial services",
+      "fr": "Services financiers"
+    },
+    "industryKey": "financial-services",
+    "tech": [
+      "Copilot Studio",
+      "Prototyping",
+      "Microsoft Foundry"
+    ]
+  },
+  {
+    "id": "cat-consumer-goods-employee-assistant",
+    "customer": "Consumer goods company — United Kingdom",
+    "customerPublic": false,
+    "project": {
+      "en": "Employee support assistant",
+      "fr": "Assistant de support aux collaborateurs"
+    },
+    "description": {
+      "en": "Architecture and partner co-build support for a consumer goods company's employee support assistant, published into the collaboration platform with handoff into service management. The channel boundary was the live question: what an agent can do in a chat client differs from what it can do elsewhere, and that had to be designed for rather than discovered late.",
+      "fr": "Appui à l’architecture et au co-développement avec un partenaire pour l’assistant de support aux collaborateurs d’un groupe de biens de consommation, publié dans la plateforme collaborative avec transfert vers la gestion des services. La frontière entre canaux était la vraie question : ce qu’un agent peut faire dans un client de discussion diffère d’ailleurs, et cela devait être conçu plutôt que découvert tardivement."
+    },
+    "country": "United Kingdom",
+    "countryCode": "GB",
+    "city": "National programme",
+    "lat": 52.0,
+    "lng": 1.0,
+    "year": 2026,
+    "industry": {
+      "en": "Consumer packaged goods",
+      "fr": "Biens de consommation"
+    },
+    "industryKey": "consumer-packaged-goods",
+    "tech": [
+      "Copilot Studio",
+      "Microsoft Teams",
+      "ServiceNow"
+    ]
   }
 ]
