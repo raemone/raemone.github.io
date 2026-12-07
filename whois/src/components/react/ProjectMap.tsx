@@ -74,6 +74,11 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
   );
 
   const visibleIds = useMemo(() => new Set(filtered.map((project) => project.id)), [filtered]);
+
+  // The counter counts engagements, as the list shows them, not map pins: an
+  // engagement in three countries is one project with three locations.
+  const totalCount = useMemo(() => groupByEngagement(projects).length, [projects]);
+  const shownCount = useMemo(() => groupByEngagement(filtered).length, [filtered]);
   const pointsById = useMemo(
     () => new Map(geometry.points.map((point) => [point.id, point])),
     [geometry.points],
@@ -239,7 +244,7 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
         )}
 
         <p className="ml-auto pb-2 font-mono text-xs text-faint tabular-nums">
-          {labels.showing} {filtered.length} {labels.of} {projects.length}
+          {labels.showing} {shownCount} {labels.of} {totalCount}
         </p>
       </div>
 
