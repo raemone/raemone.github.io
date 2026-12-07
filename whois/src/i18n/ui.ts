@@ -92,8 +92,6 @@ export const ui = {
   'projects.zoomIn': { en: 'Zoom in', fr: 'Zoomer' },
   'projects.zoomOut': { en: 'Zoom out', fr: 'Dézoomer' },
   'projects.resetZoom': { en: 'Reset zoom', fr: 'Réinitialiser le zoom' },
-  'projects.listView': { en: 'List', fr: 'Liste' },
-  'projects.mapView': { en: 'Map', fr: 'Carte' },
   'projects.confidential': { en: 'Confidential customer', fr: 'Client confidentiel' },
   'projects.outcome': { en: 'Outcome', fr: 'Résultat' },
   'projects.none': { en: 'No projects match these filters.', fr: 'Aucun projet ne correspond.' },
