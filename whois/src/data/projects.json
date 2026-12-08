@@ -816,7 +816,8 @@
       "Purview and DLP",
       "ALM",
       "Governance"
-    ]
+    ],
+    "engagementType": "advisory"
   },
   {
     "id": "cat-grocery-employee-front-door",
@@ -969,5 +970,247 @@
       "Microsoft Teams",
       "ServiceNow"
     ]
+  },
+  {
+    "id": "cat-legal-document-agents",
+    "customer": "Legal services company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Document review and redlining agents",
+      "fr": "Agents de revue et d’annotation de documents"
+    },
+    "description": {
+      "en": "Scenario enablement for a legal services and e-discovery company building contract redlining and PDF-processing agents. Large PDFs with dense tables were breaking document fidelity, so the guidance split plain-text and structured-table chunking into separate skills, decomposed the workflows, and set explicit evaluation and output requirements. Each scenario had to prove it gained something from the new agent harness before any migration was committed.",
+      "fr": "Accompagnement par scénarios d’une société de services juridiques et d’e-discovery qui construisait des agents d’annotation de contrats et de traitement de PDF. Les PDF volumineux aux tableaux denses dégradaient la fidélité des documents : les recommandations ont séparé le découpage du texte brut et celui des tableaux structurés en deux compétences distinctes, décomposé les workflows et fixé des exigences explicites d’évaluation et de sortie. Chaque scénario devait démontrer ce qu’il gagnait au nouveau harness d’agents avant tout engagement de migration."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 40.8283,
+    "lng": -100.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Legal services",
+      "fr": "Services juridiques"
+    },
+    "industryKey": "legal-services",
+    "tech": [
+      "Copilot Studio",
+      "Agent skills"
+    ],
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-cx-outsourcing-assistant-redesign",
+    "customer": "Customer experience company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Enterprise assistant redesign",
+      "fr": "Refonte d’un assistant d’entreprise"
+    },
+    "description": {
+      "en": "Agent and instruction review for a customer experience outsourcing company whose enterprise assistant was hitting orchestration limits, conflicts between knowledge and instructions, and weak topic selection. Redesigned the agent and its instructions, made the improved build the benchmark for further development, and separated functional optimisation from billing and support ownership.",
+      "fr": "Revue de l’agent et de ses instructions pour une entreprise d’externalisation de l’expérience client dont l’assistant d’entreprise se heurtait aux limites d’orchestration, à des conflits entre connaissances et instructions et à une sélection de sujets peu fiable. Refonte de l’agent et de ses instructions, adoption de la version améliorée comme référence pour la suite, et séparation de l’optimisation fonctionnelle des questions de facturation et de support."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 36.8283,
+    "lng": -96.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Business process outsourcing",
+      "fr": "Externalisation des processus métier"
+    },
+    "industryKey": "business-services",
+    "tech": [
+      "Copilot Studio"
+    ],
+    "outcome": {
+      "en": "The customer reported better responses after applying the redesign.",
+      "fr": "Le client a constaté de meilleures réponses après application de la refonte."
+    },
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-food-beverage-agent-observability",
+    "customer": "Food and beverage company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Agent estate observability and governance",
+      "fr": "Observabilité et gouvernance d’un parc d’agents"
+    },
+    "description": {
+      "en": "Governance and observability advice for a food and beverage company running a growing estate of enterprise agents. Model and topic identities were opaque and token, cost and lifecycle telemetry was missing, so I specified the telemetry as OpenTelemetry spans and semantic attributes routed through Application Insights to the customer’s observability platform, separating model version, tool and topic lifecycle, and cost data. The requirements went to the product team, along with agent-sprawl controls.",
+      "fr": "Conseil en gouvernance et en observabilité pour un groupe agroalimentaire dont le parc d’agents d’entreprise grandissait. Les identités de modèles et de sujets étaient opaques et la télémétrie de jetons, de coûts et de cycle de vie manquait : spécification de cette télémétrie sous forme de spans et d’attributs sémantiques OpenTelemetry acheminés via Application Insights vers la plateforme d’observabilité du client, en distinguant version de modèle, cycle de vie des outils et des sujets, et données de coût. Les exigences ont été portées à l’équipe produit, avec des contrôles contre la prolifération des agents."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "Multi-region programme",
+    "lat": 43.8283,
+    "lng": -102.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Consumer packaged goods",
+      "fr": "Biens de consommation"
+    },
+    "industryKey": "consumer-packaged-goods",
+    "tech": [
+      "Copilot Studio",
+      "OpenTelemetry",
+      "Application Insights"
+    ],
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-semiconductor-coe-advisory",
+    "customer": "Semiconductor company — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Centre of excellence and ALM advisory",
+      "fr": "Conseil centre d’excellence et ALM"
+    },
+    "description": {
+      "en": "Governance maturity assessment and a two-weekly advisory cadence for a semiconductor company running its own centre of excellence. Instead of generic roadmap material, each session reviewed a concrete environment, agent, connector or deployment path: cost containment on prepaid capacity, network and security boundaries, reusable skills, and DEV-to-PROD lifecycle management with managed solutions. The customer owned implementation; the boundary was agreed up front.",
+      "fr": "Évaluation de maturité de la gouvernance et cadence de conseil bimensuelle pour un fabricant de semi-conducteurs qui pilotait son propre centre d’excellence. Plutôt qu’une feuille de route générique, chaque séance examinait un environnement, un agent, un connecteur ou un chemin de déploiement concret : maîtrise des coûts sur capacité prépayée, frontières réseau et sécurité, compétences réutilisables, et gestion du cycle de vie du DEV à la PROD avec des solutions gérées. L’implémentation revenait au client, frontière convenue dès le départ."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "Multi-region programme",
+    "lat": 39.8283,
+    "lng": -110.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Semiconductors",
+      "fr": "Semi-conducteurs"
+    },
+    "industryKey": "semiconductors",
+    "tech": [
+      "Copilot Studio",
+      "Power Platform",
+      "ALM"
+    ],
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-asset-servicing-security-review",
+    "customer": "Asset servicing bank — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Platform security architecture review",
+      "fr": "Revue d’architecture de sécurité de la plateforme"
+    },
+    "description": {
+      "en": "Architecture review board advisory for an asset servicing bank assessing Copilot Studio against its existing Power Platform governance boundary: authentication, connectors, data protection, auditing and data loss prevention.",
+      "fr": "Conseil auprès du comité d’architecture d’une banque de conservation d’actifs qui évaluait Copilot Studio au regard de son périmètre de gouvernance Power Platform existant : authentification, connecteurs, protection des données, audit et prévention de la fuite de données."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 41.8283,
+    "lng": -86.5795,
+    "year": 2025,
+    "industry": {
+      "en": "Financial services",
+      "fr": "Services financiers"
+    },
+    "industryKey": "financial-services",
+    "tech": [
+      "Copilot Studio",
+      "Power Platform",
+      "DLP"
+    ],
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-cruise-production-agent-stability",
+    "customer": "Cruise operator — United Kingdom",
+    "customerPublic": false,
+    "project": {
+      "en": "Production agent change governance",
+      "fr": "Gouvernance des changements d’un agent en production"
+    },
+    "description": {
+      "en": "Stability work for a cruise operator’s production agent after a platform change stopped it answering until knowledge was added back. Put mitigations in place — release-note monitoring, early-release environments and regression evaluations — and raised the gap in change controls with the product group as formal feedback.",
+      "fr": "Travail de stabilité sur l’agent en production d’un croisiériste, après qu’un changement de plateforme l’a empêché de répondre jusqu’à ce que des connaissances soient rajoutées. Mise en place de mesures d’atténuation — veille des notes de version, environnements de publication anticipée et évaluations de non-régression — et remontée formelle du manque de contrôle des changements auprès du groupe produit."
+    },
+    "country": "United Kingdom",
+    "countryCode": "GB",
+    "city": "National programme",
+    "lat": 53.0,
+    "lng": -1.0,
+    "year": 2026,
+    "industry": {
+      "en": "Travel & hospitality",
+      "fr": "Voyage et hôtellerie"
+    },
+    "industryKey": "travel-hospitality",
+    "tech": [
+      "Copilot Studio",
+      "Evaluations"
+    ],
+    "engagementType": "advisory"
+  },
+  {
+    "id": "cat-building-tech-procurement-assistant",
+    "customer": "Building technology company — Mexico",
+    "customerPublic": false,
+    "project": {
+      "en": "Procurement assistant",
+      "fr": "Assistant achats"
+    },
+    "description": {
+      "en": "Scenario scoping and working sessions with a building technology company’s automation centre of excellence, contributing as part of the delivery team on a procurement assistant published to Teams with SharePoint navigation.",
+      "fr": "Cadrage de scénarios et séances de travail avec le centre d’excellence automatisation d’un groupe de technologies du bâtiment, en contribution au sein de l’équipe de livraison d’un assistant achats publié dans Teams avec navigation SharePoint."
+    },
+    "country": "Mexico",
+    "countryCode": "MX",
+    "city": "National programme",
+    "lat": 23.6345,
+    "lng": -102.5528,
+    "year": 2025,
+    "industry": {
+      "en": "Industrial technology",
+      "fr": "Technologies industrielles"
+    },
+    "industryKey": "industrial-technology",
+    "tech": [
+      "Copilot Studio",
+      "Microsoft Teams",
+      "SharePoint"
+    ],
+    "outcome": {
+      "en": "Passed user acceptance testing and went into production in Teams.",
+      "fr": "Recette utilisateur validée et mise en production dans Teams."
+    },
+    "engagementType": "delivery"
+  },
+  {
+    "id": "cat-health-insurer-agent-strategy",
+    "customer": "Health insurer — United States",
+    "customerPublic": false,
+    "project": {
+      "en": "Enterprise agent strategy and governance",
+      "fr": "Stratégie et gouvernance des agents d’entreprise"
+    },
+    "description": {
+      "en": "Led a strategy and governance enablement session for a health insurer setting up its enterprise agent programme, and supplied the follow-up material on governance, lifecycle management and evaluation, and AI FinOps.",
+      "fr": "Animation d’une séance de stratégie et de gouvernance pour un assureur santé qui structurait son programme d’agents d’entreprise, et fourniture des supports de suivi sur la gouvernance, la gestion du cycle de vie et l’évaluation, et le FinOps de l’IA."
+    },
+    "country": "United States",
+    "countryCode": "US",
+    "city": "National programme",
+    "lat": 38.8283,
+    "lng": -90.5795,
+    "year": 2026,
+    "industry": {
+      "en": "Healthcare and insurance",
+      "fr": "Santé et assurance"
+    },
+    "industryKey": "healthcare",
+    "tech": [
+      "Copilot Studio"
+    ],
+    "engagementType": "advisory"
   }
 ]
