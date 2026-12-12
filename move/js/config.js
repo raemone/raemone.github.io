@@ -2,7 +2,7 @@
 // the app to Google, and Google only accepts it from the origins you list in
 // the Google Cloud console. See move/SETUP.md.
 export const CONFIG = {
-  CLIENT_ID: 'YOUR_CLIENT_ID.apps.googleusercontent.com',
+  CLIENT_ID: '542065499977-2iv0t8nrssavkfc79rm55670m2vt98ut.apps.googleusercontent.com',
 
   SCOPES: [
     'openid',
