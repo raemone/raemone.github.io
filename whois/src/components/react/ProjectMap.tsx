@@ -15,6 +15,8 @@ export interface MapProject {
   industryKey: string;
   tech: string[];
   outcome?: string;
+  /** Localised engagement badge, set for advisory work only. */
+  badge?: string;
 }
 
 export interface MapLabels {
@@ -544,7 +546,10 @@ function Tooltip({
       >
         <div className="mb-2 flex items-start justify-between gap-3">
           <div>
-            <p className="label-mono">{project.industry}</p>
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="label-mono">{project.industry}</span>
+              <EngagementBadge label={project.badge} />
+            </p>
             <p className="text-sm font-semibold text-text">{project.customer}</p>
           </div>
           {pinned && (
@@ -616,6 +621,15 @@ function groupByEngagement(projects: MapProject[]): MapProject[][] {
   return [...groups.values()];
 }
 
+function EngagementBadge({ label }: { label?: string }) {
+  if (!label) return null;
+  return (
+    <span className="rounded-full border border-border-strong px-2 py-px font-mono text-[0.625rem] uppercase tracking-[0.12em] text-muted">
+      {label}
+    </span>
+  );
+}
+
 function ProjectList({
   projects,
   outcomeLabel,
@@ -631,8 +645,11 @@ function ProjectList({
     <div className="grid gap-4 sm:grid-cols-2">
       {groupByEngagement(projects).map(([project, ...alsoIn]) => (
         <article key={project.id} id={project.id} className="card p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="label-mono">{project.industry}</p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="flex flex-wrap items-center gap-2">
+              <span className="label-mono">{project.industry}</span>
+              <EngagementBadge label={project.badge} />
+            </p>
             <span className="font-mono text-xs text-faint tabular-nums">{project.year}</span>
           </div>
           <h3 className="mt-2 text-base font-semibold text-text">{project.project}</h3>

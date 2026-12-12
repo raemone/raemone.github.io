@@ -94,6 +94,7 @@ export const ui = {
   'projects.resetZoom': { en: 'Reset zoom', fr: 'Réinitialiser le zoom' },
   'projects.confidential': { en: 'Confidential customer', fr: 'Client confidentiel' },
   'projects.outcome': { en: 'Outcome', fr: 'Résultat' },
+  'projects.advisory': { en: 'Advisory', fr: 'Conseil' },
   'projects.none': { en: 'No projects match these filters.', fr: 'Aucun projet ne correspond.' },
 
   'writing.title': { en: 'Writing', fr: 'Articles' },

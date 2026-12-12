@@ -159,6 +159,12 @@ export const projectSchema = z.object({
   industryKey: z.string().regex(/^[a-z0-9-]+$/),
   tech: z.array(z.string()).default([]),
   outcome: i18nString.optional(),
+  /**
+   * Delivery: hands-on work on the build. Advisory: architecture, governance or
+   * platform guidance where the customer's team owned the build. Advisory work
+   * carries a badge so it is never read as a personally delivered solution.
+   */
+  engagementType: z.enum(['delivery', 'advisory']).default('delivery'),
 });
 
 export const articleSchema = z.object({

@@ -32,6 +32,7 @@ const mapProjects: MapProject[] = projects.map((project) => ({
   industryKey: project.industryKey,
   tech: project.tech,
   outcome: project.outcome ? pick(project.outcome, lang) : undefined,
+  badge: project.engagementType === 'advisory' ? t('projects.advisory', lang) : undefined,
 }));
 ---
 

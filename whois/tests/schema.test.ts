@@ -55,6 +55,7 @@ describe('projectSchema', () => {
   it('accepts a minimal project and applies defaults', () => {
     const parsed = projectSchema.parse(validProject);
     expect(parsed.customerPublic).toBe(true);
+    expect(parsed.engagementType).toBe('delivery');
     expect(parsed.tech).toEqual([]);
     expect(parsed.countryCode).toBe('FR');
     expect(parsed.project).toEqual({ en: 'Agent rollout', fr: 'Agent rollout' });
@@ -70,6 +71,11 @@ describe('projectSchema', () => {
 
   it('rejects a country code that is not two letters', () => {
     expect(() => projectSchema.parse({ ...validProject, countryCode: 'FRA' })).toThrow();
+  });
+
+  it('accepts an advisory engagement and rejects an unknown type', () => {
+    expect(projectSchema.parse({ ...validProject, engagementType: 'advisory' }).engagementType).toBe('advisory');
+    expect(() => projectSchema.parse({ ...validProject, engagementType: 'consulting' })).toThrow();
   });
 
   it('rejects an industry key that would break filtering', () => {
