@@ -4,6 +4,7 @@ import { S, onChange, reload, setErrorHandler } from './store.js';
 import { GoogleBackend, AuthRequired, initAuth, isSignedIn, signIn, signOut } from './google.js';
 import { DemoBackend, demoSeed, demoSettings } from './demo.js';
 import { buildSeed } from './seed.js';
+import { mountImportPicker } from './importer.js';
 import { SETTING_DEFAULTS } from './schema.js';
 import { esc, addDays, today, diffDays, firstName } from './util.js';
 import { ICONS, toast, formValues } from './ui.js';
@@ -142,6 +143,15 @@ function createScreen() {
   screen(`
     <h1>Create your planner</h1>
     <p class="muted">This creates a <b>${esc(CONFIG.ROOT_FOLDER)}</b> folder in your Google Drive with the planner sheet and a Documents folder.</p>
+    <div class="field"><span>Start from</span>
+      <div class="seg seg-col" role="radiogroup">
+        <label><input type="radio" name="origin" value="sheet" checked><span>Our planning sheet</span></label>
+        <label><input type="radio" name="origin" value="seed"><span>Starter checklist</span></label>
+        <label><input type="radio" name="origin" value="empty"><span>Empty</span></label>
+      </div>
+    </div>
+    <div data-import></div>
+    <p class="muted small" data-seed-note hidden>About 45 typical tasks for a move back to France, dated from your move day. Edit or delete whatever doesn’t apply.</p>
     <div data-form>
       <label class="field"><span>Move day (flight date)</span><input type="date" name="move_date" required value="${esc(addDays(today(), 150))}"></label>
       <div class="grid2">
@@ -152,32 +162,60 @@ function createScreen() {
         <label class="field"><span>Starting budget</span><input type="number" name="start_budget" value="30000"></label>
         <label class="field"><span>Currency</span><select name="budget_currency"><option>EUR</option><option>USD</option></select></label>
       </div>
-      <label class="check"><input type="checkbox" name="seed" checked> Pre-fill with a starter checklist (about 45 tasks you can edit or delete)</label>
+      <label class="check"><input type="checkbox" name="budget_seed" data-budget-seed> Add starter budget estimates (movers, flights, deposit…)</label>
     </div>
     <div class="btn-col">
       <button class="btn btn-primary btn-lg" data-go>Create</button>
       <button class="btn btn-ghost" data-back>Back</button>
     </div>`);
+  const moveInput = root.querySelector('[name=move_date]');
+  let picker = null;
+  const setOrigin = (o) => {
+    const imp = root.querySelector('[data-import]');
+    root.querySelector('[data-seed-note]').hidden = o !== 'seed';
+    root.querySelector('[data-budget-seed]').checked = o === 'seed';
+    if (o === 'sheet') {
+      imp.hidden = false;
+      if (!picker) picker = mountImportPicker(imp, { onMoveDate: (d) => (moveInput.value = d) });
+    } else imp.hidden = true;
+  };
+  root.querySelectorAll('[name=origin]').forEach((r) => (r.onchange = () => setOrigin(r.value)));
+  setOrigin('sheet');
+
   root.querySelector('[data-back]').onclick = () => {
     chooseScreen.forced = true;
     chooseScreen();
   };
   root.querySelector('[data-go]').onclick = async () => {
+    const origin = root.querySelector('[name=origin]:checked').value;
     const v = formValues(root.querySelector('[data-form]'));
     if (!v.move_date) return toast('Pick the move date.', { error: true });
+    const imported = origin === 'sheet' ? picker?.result() : null;
+    if (origin === 'sheet' && !imported) return toast('Pick a sheet with a task list, or choose another starting point.', { error: true });
     const btn = root.querySelector('[data-go]');
     btn.disabled = true;
     btn.textContent = 'Creating…';
-    const { seed, ...rest } = v;
+    const { budget_seed, ...rest } = v;
     const sett = { ...SETTING_DEFAULTS, ...rest };
     delete sett.root_folder_id;
     delete sett.docs_folder_id;
     try {
-      const data = seed ? buildSeed(v.move_date, S.user.email) : { tasks: [], events: [], budget: [] };
-      if (!seed) data.tasks.push({ id: 'moveday', title: 'Move day: fly to France', phase: 'Moving & shipping', start: v.move_date, end: v.move_date, status: 'todo', description: '', owner: '', depends_on: '', notes: '' });
+      const starter = buildSeed(v.move_date, S.user.email);
+      let data;
+      if (origin === 'seed') data = starter;
+      else if (imported) {
+        data = { tasks: imported.tasks, events: imported.events, budget: [] };
+        sett.phase_order = imported.phases.join(',');
+        sett.import_source = imported.sourceId;
+        sett.import_source_name = imported.sourceName;
+      } else {
+        data = { tasks: [], events: [], budget: [] };
+        data.tasks.push({ id: 'moveday', title: 'Move day: fly to France', phase: 'Moving & shipping', start: v.move_date, end: v.move_date, date_type: 'Target', status: 'todo', description: '', owner: '', depends_on: '', notes: '' });
+      }
+      data.budget = budget_seed ? starter.budget : [];
       await S.backend.createPlanner(data, sett);
       await openPlanner(S.backend.sheetId || 'demo');
-      toast('Planner created. Share it with your wife from Settings.');
+      toast(imported ? `Imported ${imported.tasks.length} tasks. Share the planner with your wife from Settings.` : 'Planner created. Share it with your wife from Settings.');
     } catch (e) {
       btn.disabled = false;
       btn.textContent = 'Create';

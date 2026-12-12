@@ -63,10 +63,20 @@ your Sheets, Drive and Gmail. It's free.
    your own app in testing mode: choose **Continue**, then allow all the
    requested access. If you untick Gmail, the Mail tab will ask for it again
    later.
-3. Tap **Create our planner** and enter the move date. Leave **Pre-fill with a
-   starter checklist** ticked to start from about 45 typical tasks (consulate
-   certificate, customs inventory, movers, CPAM, school, car, …) dated relative
-   to the move day. Delete whatever doesn't apply to you.
+3. Tap **Create our planner** and choose where to start:
+   - **Our planning sheet** (the default): pick your existing planning sheet,
+     e.g. *Back to France: retro planning 2026–2027*. The app finds the task
+     table by its column names (Due, Start, Workstream, Task, Owner, Status,
+     Date type, Notes; French names work too). It imports every row as a task
+     and uses your workstreams as phases. It also adds dated rows from other
+     tabs (like *June 2027*) to the calendar, skipping any that repeat a task,
+     and takes the move day from a labelled cell such as *Family flight date*.
+     Your sheet is only read, never changed: the planner keeps its own copy.
+   - **Starter checklist:** about 45 typical tasks dated from your move day.
+   - **Empty.**
+
+   You can import from a sheet again later in **Settings → Data → Import tasks
+   from a sheet**. Tasks already in the planner (same title) are skipped.
 4. Go to **Settings → Who has access**, enter your wife's Google email and tap
    **Share**. She gets edit access to the sheet and the documents folder.
 5. She opens the same link and signs in. The app finds the shared planner on
@@ -108,6 +118,12 @@ The app only reads Gmail. It never sends, deletes or changes emails.
 - **Working at the same time.** Both of you can edit at once. The app writes
   each change to its own row and reloads the other person's changes when you
   come back to the app (or when you tap ↻).
+- **Date types.** Tasks keep a date type: Target, Fixed, Tentative or To set.
+  When you move a task, the app offers to move the tasks that wait on it, but
+  never moves a **Fixed** date (an exam, a tax deadline).
+- **Statuses.** To do, To confirm, In progress, Blocked, Done. When you import,
+  statuses such as "Not started", "To confirm", "In progress" and "Done" are
+  mapped automatically.
 - **Deleting documents.** Deleting a document you added also moves the file to
   the Drive trash. A document someone else added is only removed from the app;
   the file stays in Drive.
@@ -135,6 +151,7 @@ Then open <http://localhost:8765/move/?demo> for the demo, or
 | `js/store.js` | App state; every change goes through here and is queued to the backend |
 | `js/schema.js` | Sheet tabs and columns, phases, statuses |
 | `js/seed.js` | Starter checklist and budget |
+| `js/importer.js` | Imports an existing planning sheet (column detection, status mapping, key dates) |
 | `js/editors.js` | Task, event and budget forms; Google Calendar links |
 | `js/views/*.js` | One file per screen |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable app |

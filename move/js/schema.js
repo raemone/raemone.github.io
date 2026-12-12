@@ -5,7 +5,7 @@
 export const TABLES = {
   tasks: {
     sheet: 'Tasks',
-    cols: ['id', 'title', 'description', 'phase', 'start', 'end', 'status', 'owner', 'depends_on', 'notes', 'updated_at', 'updated_by'],
+    cols: ['id', 'title', 'description', 'phase', 'start', 'end', 'date_type', 'status', 'owner', 'depends_on', 'notes', 'updated_at', 'updated_by'],
   },
   events: {
     sheet: 'Events',
@@ -31,33 +31,46 @@ export const TABLES = {
 
 export const DATE_COLS = new Set(['start', 'end', 'date']);
 
-// Phase colours use the validated categorical order (see css --p1..--p8,
-// which also carry the dark-mode steps).
+// Default phases for the starter checklist. A planner imported from your own
+// sheet uses its own phases (Settings → phase_order) instead.
 export const PHASES = [
-  { name: 'Paperwork', color: 'var(--p1)' },
-  { name: 'Moving & shipping', color: 'var(--p2)' },
-  { name: 'Housing', color: 'var(--p3)' },
-  { name: 'Money', color: 'var(--p4)' },
-  { name: 'Health', color: 'var(--p5)' },
-  { name: 'Family & school', color: 'var(--p6)' },
-  { name: 'Car & transport', color: 'var(--p7)' },
-  { name: 'Arrival', color: 'var(--p8)' },
+  { name: 'Paperwork' },
+  { name: 'Moving & shipping' },
+  { name: 'Housing' },
+  { name: 'Money' },
+  { name: 'Health' },
+  { name: 'Family & school' },
+  { name: 'Car & transport' },
+  { name: 'Arrival' },
 ];
-// Phases you add yourselves share one neutral colour rather than new hues.
-const EXTRA = ['var(--p-other)'];
 
+let customOrder = [];
+export function setPhaseOrder(list) {
+  customOrder = [...new Set(list.filter(Boolean))];
+}
+export const basePhases = () => (customOrder.length ? customOrder : PHASES.map((p) => p.name));
+
+// Colours follow the phase, never its rank in a filtered view: the first
+// eight phases of the planner's order get the validated categorical hues
+// (css --p1..--p8, with dark-mode steps); any further phase shares a neutral.
 export function phaseColor(name) {
-  return PHASES.find((x) => x.name === name)?.color || EXTRA[0];
+  const i = basePhases().indexOf(name);
+  return i >= 0 && i < 8 ? `var(--p${i + 1})` : 'var(--p-other)';
 }
 
 export function phaseOrder(names) {
-  const known = PHASES.map((p) => p.name);
+  const known = basePhases();
   const extra = [...new Set(names)].filter((n) => !known.includes(n)).sort();
   return [...known.filter((n) => names.includes(n)), ...extra];
 }
 
+// Fixed dates (an exam, a tax deadline) never move when the plan shifts.
+export const DATE_TYPES = ['Target', 'Fixed', 'Tentative', 'To set'];
+export const isFixed = (t) => String(t?.date_type || '').trim().toLowerCase() === 'fixed';
+
 export const STATUSES = [
   { id: 'todo', label: 'To do' },
+  { id: 'confirm', label: 'To confirm' },
   { id: 'doing', label: 'In progress' },
   { id: 'blocked', label: 'Blocked' },
   { id: 'done', label: 'Done' },
@@ -83,4 +96,7 @@ export const SETTING_DEFAULTS = {
   gmail_label: 'Move France',
   root_folder_id: '',
   docs_folder_id: '',
+  phase_order: '',
+  import_source: '',
+  import_source_name: '',
 };

@@ -1,6 +1,8 @@
-import { S, saveSettings, shiftAllTasks, reload } from '../store.js';
+import { S, saveSettings, shiftAllTasks, reload, saveRows } from '../store.js';
+import { basePhases, phaseOrder } from '../schema.js';
+import { mountImportPicker } from '../importer.js';
 import { esc, diffDays, fmtDateLong } from '../util.js';
-import { ICONS, formValues, options, toast, confirmDialog } from '../ui.js';
+import { ICONS, formValues, options, toast, confirmDialog, openModal } from '../ui.js';
 
 export function render(el, { onSignOut, onSwitch }) {
   const s = S.settings;
@@ -17,6 +19,13 @@ export function render(el, { onSignOut, onSwitch }) {
         <label class="field"><span>Moving to</span><input name="to_city" value="${esc(s.to_city)}" placeholder="City in France"></label>
       </div>
       <button class="btn btn-primary" data-save="move">Save</button>
+    </section>
+
+    <section class="card" data-sec="phases">
+      <h2>Phases</h2>
+      <label class="field"><span>In display order, separated by commas</span><textarea name="phase_order" rows="3">${esc(phaseOrder([...basePhases(), ...S.data.tasks.map((t) => t.phase).filter(Boolean)]).join(', '))}</textarea></label>
+      <p class="muted small">The first eight phases get their own colour on the timeline; any further ones share a grey.</p>
+      <button class="btn btn-primary" data-save="phases">Save</button>
     </section>
 
     <section class="card" data-sec="money">
@@ -51,6 +60,8 @@ export function render(el, { onSignOut, onSwitch }) {
       <div class="btn-row">
         ${S.backend.sheetUrl() ? `<a class="btn" href="${esc(S.backend.sheetUrl())}" target="_blank" rel="noopener">${ICONS.external}<span>Open the Google Sheet</span></a>` : ''}
         ${S.backend.folderUrl(s.root_folder_id) ? `<a class="btn" href="${esc(S.backend.folderUrl(s.root_folder_id))}" target="_blank" rel="noopener">${ICONS.external}<span>Open the Drive folder</span></a>` : ''}
+        ${s.import_source && !demo ? `<a class="btn" href="https://docs.google.com/spreadsheets/d/${esc(s.import_source)}/edit" target="_blank" rel="noopener">${ICONS.external}<span>Original: ${esc(s.import_source_name || 'planning sheet')}</span></a>` : ''}
+        <button class="btn" data-import>${ICONS.upload}<span>Import tasks from a sheet</span></button>
         <button class="btn" data-refresh>${ICONS.refresh}<span>Reload data</span></button>
         <button class="btn" data-switch>${demo ? 'Reset demo' : 'Switch planner'}</button>
       </div>
@@ -109,6 +120,7 @@ export function render(el, { onSignOut, onSwitch }) {
       toast(e.message, { error: true });
     }
   };
+  el.querySelector('[data-import]').onclick = () => importIntoPlanner();
   el.querySelector('[data-refresh]').onclick = () =>
     reload()
       .then(() => toast('Data reloaded.'))
@@ -118,3 +130,37 @@ export function render(el, { onSignOut, onSwitch }) {
   };
   el.querySelector('[data-signout]').onclick = onSignOut;
 }
+
+// Adds tasks (and key dates) from another sheet to this planner. Tasks whose
+// title is already in the planner are skipped, so importing twice is safe.
+function importIntoPlanner() {
+  const m = openModal({
+    title: 'Import tasks from a sheet',
+    wide: true,
+    body: '<div data-picker></div>',
+    footer: '<span class="spacer"></span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn btn-primary" data-go>Import</button>',
+  });
+  const picker = mountImportPicker(m.$('[data-picker]'));
+  m.$('[data-cancel]').onclick = () => m.close();
+  m.$('[data-go]').onclick = async () => {
+    const r = picker.result();
+    if (!r) return toast('No task list to import.', { error: true });
+    const key = (x) => String(x).trim().toLowerCase();
+    const have = new Set(S.data.tasks.map((t) => key(t.title)));
+    const haveEv = new Set(S.data.events.map((e) => key(e.title) + e.date));
+    const tasks = r.tasks.filter((t) => !have.has(key(t.title)));
+    const events = r.events.filter((e) => !haveEv.has(key(e.title) + e.date));
+    m.close();
+    // Keep the phases already in use (and their colours) first.
+    const inUse = phaseOrder(S.data.tasks.map((t) => t.phase).filter(Boolean));
+    const order = [...new Set([...splitOrder(S.settings.phase_order), ...inUse, ...r.phases])];
+    await Promise.all([
+      tasks.length && saveRows('tasks', tasks),
+      events.length && saveRows('events', events),
+      saveSettings({ phase_order: order.join(','), import_source: r.sourceId, import_source_name: r.sourceName }),
+    ]).catch(() => {});
+    toast(`Imported ${tasks.length} tasks and ${events.length} events${r.tasks.length - tasks.length ? ` (${r.tasks.length - tasks.length} already there)` : ''}.`);
+  };
+}
+
+const splitOrder = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);

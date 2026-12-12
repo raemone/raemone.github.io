@@ -107,6 +107,14 @@ export class DemoBackend {
     throw new Error('Sharing is not available in the demo.');
   }
 
+  async listSpreadsheets() {
+    return [{ id: 'demo-sheet', name: 'Our moving plan (sample)', modifiedTime: new Date().toISOString() }];
+  }
+
+  async readSpreadsheet() {
+    return SAMPLE_SHEET();
+  }
+
   async mailSearch(q) {
     const terms = q.toLowerCase().replace(/label:\S+/g, '').split(/\s+/).filter(Boolean);
     const messages = DEMO_MAIL()
@@ -194,3 +202,39 @@ const DEMO_MAIL = () => [
     attachments: [{ filename: 'Pieces-a-fournir.pdf', mimeType: 'application/pdf', size: 1100, attachmentId: 'sample-lease' }],
   },
 ];
+
+// A small, made-up planning sheet in the shape people often use, so the
+// import can be tried in the demo.
+const SAMPLE_SHEET = () => {
+  const d = (n) => addDays(today(), n);
+  return {
+    title: 'Our moving plan (sample)',
+    tabs: [
+      {
+        title: 'Plan',
+        values: [
+          ['Our move: plan'],
+          [],
+          ['Due', 'Start', 'Workstream', 'Task', 'Owner', 'Status', 'Date type', 'Notes'],
+          [d(-20), '', 'Jobs', 'Ask for a transfer to the French office', 'Alex', 'Done', 'Target', ''],
+          [d(10), d(-5), 'Taxes', 'Meet a cross-border tax advisor', 'Both', 'In progress', 'Target', ''],
+          [d(25), '', 'Schools', 'International school application due', 'Both', 'Not started', 'Fixed', 'Online form'],
+          [d(40), d(20), 'Belongings', 'Quotes from 3 movers', '', 'To confirm', 'Target', ''],
+          [d(60), '', 'House', 'List the house for sale', '', 'Not started', 'Tentative', ''],
+          [d(75), '', 'Move', 'Family flies to France', 'Family', 'Not started', 'To set', ''],
+          [d(90), d(80), 'First weeks', 'Carte Vitale and mutuelle', '', 'Not started', 'Target', ''],
+        ],
+      },
+      {
+        title: 'Key dates',
+        values: [
+          ['Flight date', d(75)],
+          [],
+          ['Date', 'What happens', 'Date type'],
+          [d(25), 'School application deadline', 'Fixed'],
+          [d(70), 'Movers pick up the boxes', 'Tentative'],
+        ],
+      },
+    ],
+  };
+};

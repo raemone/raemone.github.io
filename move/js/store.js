@@ -1,6 +1,6 @@
 // App state and every change to the data. Changes apply locally first so the
 // app feels instant, then are written to the backend one at a time.
-import { SETTING_DEFAULTS, TABLES } from './schema.js';
+import { SETTING_DEFAULTS, TABLES, isFixed, setPhaseOrder } from './schema.js';
 import { addDays, diffDays, splitList, uid } from './util.js';
 
 export const S = {
@@ -46,6 +46,7 @@ export async function reload() {
   const { data, settings } = await S.backend.loadAll();
   S.data = { tasks: [], events: [], budget: [], documents: [], emails: [], ...data };
   S.settings = { ...SETTING_DEFAULTS, ...settings };
+  setPhaseOrder(splitList(S.settings.phase_order));
   S.loadedAt = Date.now();
   emit();
 }
@@ -100,14 +101,16 @@ export function downstream(id) {
 }
 
 // Saves a task. If its end date moved and other tasks wait on it, offers to
-// shift those by the same number of days (the "waterfall").
+// shift those by the same number of days (the "waterfall"). Tasks with a
+// Fixed date stay where they are.
 export async function saveTask(task, { confirmCascade } = {}) {
   const before = S.data.tasks.find((t) => t.id === task.id);
   const rows = [task];
   if (before && before.end && task.end && before.end !== task.end) {
     const delta = diffDays(before.end, task.end);
-    const deps = downstream(task.id);
-    if (deps.length && confirmCascade && (await confirmCascade(deps, delta))) {
+    const all = downstream(task.id);
+    const deps = all.filter((d) => !isFixed(d));
+    if (deps.length && confirmCascade && (await confirmCascade(deps, delta, all.length - deps.length))) {
       for (const d of deps) rows.push({ ...d, start: addDays(d.start, delta), end: addDays(d.end, delta) });
     }
   }
@@ -124,7 +127,7 @@ export function deleteTask(id) {
 }
 
 export function shiftAllTasks(delta) {
-  const rows = S.data.tasks.map((t) => ({ ...t, start: t.start && addDays(t.start, delta), end: t.end && addDays(t.end, delta) }));
+  const rows = S.data.tasks.filter((t) => !isFixed(t)).map((t) => ({ ...t, start: t.start && addDays(t.start, delta), end: t.end && addDays(t.end, delta) }));
   const events = S.data.events.map((e) => ({ ...e, date: e.date && addDays(e.date, delta) }));
   saveRows('events', events);
   return saveRows('tasks', rows);
@@ -133,6 +136,7 @@ export function shiftAllTasks(delta) {
 // ---- Settings
 export function saveSettings(obj) {
   Object.assign(S.settings, obj);
+  if ('phase_order' in obj) setPhaseOrder(splitList(obj.phase_order));
   emit();
   const rows = Object.entries(obj).map(([key, value]) => ({ key, value: String(value ?? '') }));
   return write(() => S.backend.saveRows('settings', rows));

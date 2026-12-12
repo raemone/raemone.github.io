@@ -230,6 +230,21 @@ export class GoogleBackend {
     return `https://docs.google.com/spreadsheets/d/${this.sheetId}/edit`;
   }
 
+  // ---- Reading another spreadsheet (to import an existing plan)
+  async listSpreadsheets() {
+    const q = "mimeType='application/vnd.google-apps.spreadsheet' and trashed=false";
+    const r = await gfetch(`${DRIVE}/files?${qs({ q, orderBy: 'modifiedTime desc', pageSize: 40, fields: 'files(id,name,modifiedTime,properties)' })}`);
+    return (r.files || []).filter((f) => f.properties?.movePlanner !== 'sheet' && f.id !== this.sheetId);
+  }
+
+  async readSpreadsheet(id) {
+    const meta = await gfetch(`${SHEETS}/${id}?fields=properties.title,sheets.properties.title`);
+    const titles = meta.sheets.map((s) => s.properties.title);
+    const ranges = titles.map((t) => `ranges=${encodeURIComponent(`${quoteSheet(t)}!A1:Z1000`)}`).join('&');
+    const r = await gfetch(`${SHEETS}/${id}/values:batchGet?${ranges}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`);
+    return { title: meta.properties.title, tabs: titles.map((t, i) => ({ title: t, values: r.valueRanges[i].values || [] })) };
+  }
+
   // ---- Reading and writing rows
   async loadAll() {
     const names = Object.keys(TABLES);

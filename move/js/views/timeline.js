@@ -33,7 +33,7 @@ export function render(el) {
       <label class="check"><input type="checkbox" data-hide ${opt.hideDone ? 'checked' : ''}> Hide done</label>
       <button class="btn btn-sm" data-today>Jump to today</button>
       <span class="legend">
-        <span><i class="lg lg-todo"></i>To do</span><span><i class="lg lg-doing"></i>In progress</span><span><i class="lg lg-done"></i>Done</span><span><i class="lg lg-late"></i>Late</span>
+        <span><i class="lg lg-todo"></i>To do</span><span><i class="lg lg-confirm"></i>To confirm</span><span><i class="lg lg-doing"></i>In progress</span><span><i class="lg lg-done"></i>Done</span><span><i class="lg lg-late"></i>Late</span>
       </span>
     </div>
     ${opt.edit ? '<p class="hint">Drag a bar to move it. Drag its right end to change the due date. Tasks that wait on it can follow.</p>' : ''}
@@ -104,7 +104,9 @@ function drawChart(chart, tasks, viewEl) {
     const d = addDays(start, i);
     const dt = parseISO(d);
     const xi = i * px;
-    if (dt.getDate() === 1 || i === 0) {
+    // Label the partial first month only if the next month isn't about to start.
+    const firstLabel = i === 0 && new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate() - dt.getDate() > 120 / px;
+    if (dt.getDate() === 1 || firstLabel) {
       const label = dt.toLocaleDateString('en-GB', opt.zoom === 'month' ? { month: 'short', year: '2-digit' } : { month: 'long', year: 'numeric' });
       head += `<text x="${xi + 4}" y="16" class="g-month">${esc(label)}</text>`;
       if (dt.getDate() === 1) grid += `<line x1="${xi}" x2="${xi}" y1="0" y2="${H}" class="g-month-line"/>`;
@@ -137,7 +139,7 @@ function drawChart(chart, tasks, viewEl) {
     // Labels sit right of the bar in text ink, never on the series colour.
     const textInside = false;
     bars += `<g class="bar st-${esc(t.status || 'todo')} ${late ? 'late' : ''}" data-id="${esc(t.id)}" style="--c:${c}">
-      <title>${label}\n${esc(fmtRange(t._s, t._e))} · ${esc(statusLabel(t.status))}</title>
+      <title>${label}\n${esc(fmtRange(t._s, t._e))} · ${esc(statusLabel(t.status))}${t.date_type ? ` · ${esc(t.date_type)} date` : ''}</title>
       <rect class="bar-body" x="${bx}" y="${r.y + 7}" width="${bw}" height="${ROW - 14}" rx="5"/>
       ${opt.edit ? `<rect class="bar-handle" x="${bx + bw - 8}" y="${r.y + 7}" width="10" height="${ROW - 14}" rx="3"/>` : ''}
       <text class="bar-text ${textInside ? 'in' : 'out'}" x="${textInside ? bx + 8 : bx + bw + 6}" y="${r.y + ROW / 2 + 4}">${t.status === 'done' ? '✓ ' : ''}${label}</text>

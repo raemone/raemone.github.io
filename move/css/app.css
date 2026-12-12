@@ -113,11 +113,20 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: 0; accent
 .seg span { display: block; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-weight: 550; font-size: 0.9rem; white-space: nowrap; }
 .seg input:checked + span { background: var(--surface); box-shadow: var(--shadow); color: var(--blue); }
 .seg input:focus-visible + span { outline: 2px solid var(--blue); }
+.seg-col { display: flex; flex-wrap: wrap; }
+.seg-col label { flex: 1; }
+.seg-col span { text-align: center; }
+.import-box { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.92rem; }
+.import-box .tag { margin: 2px 0; background: var(--surface); }
+.import-box p { margin: 4px 0 8px; }
+.import-box .check { white-space: normal; align-items: flex-start; }
+.import-box .check input { margin-top: 3px; }
 .seg-sm span { padding: 4px 10px; font-size: 0.84rem; }
 
 /* ---- Tags, chips, dots */
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 .tag-doing, .tag-committed { background: var(--blue-soft); color: var(--blue); }
+.tag-confirm, .tag-dt { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
 .tag-blocked, .tag-red { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
 .tag-done, .tag-paid { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
@@ -271,6 +280,7 @@ main { padding: 16px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px
 .legend span { display: inline-flex; align-items: center; gap: 5px; }
 .lg { width: 18px; height: 10px; border-radius: 3px; display: inline-block; --c: var(--p1); }
 .lg-todo { background: color-mix(in srgb, var(--c) 28%, var(--surface)); border: 1.5px solid var(--c); }
+.lg-confirm { background: color-mix(in srgb, var(--c) 28%, var(--surface)); border: 1.5px dashed var(--c); }
 .lg-doing { background: var(--c); background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.35) 0 3px, transparent 3px 6px); }
 .lg-done { background: var(--c); }
 .lg-late { background: var(--surface); border: 2px solid var(--red); }
@@ -306,6 +316,7 @@ main { padding: 16px 14px calc(var(--nav-h) + env(safe-area-inset-bottom) + 24px
 .bar-body { fill: color-mix(in srgb, var(--c) 28%, var(--surface)); stroke: var(--c); stroke-width: 1.5; }
 .bar.st-doing .bar-body { fill: var(--c); }
 .bar.st-done .bar-body { fill: var(--c); stroke: var(--c); }
+.bar.st-confirm .bar-body { stroke-dasharray: 4 2; }
 .bar.st-blocked .bar-body { stroke: var(--red); stroke-dasharray: 4 2; }
 .bar.late .bar-body { stroke: var(--red); stroke-width: 2.2; }
 .bar.st-doing::after { content: ''; }

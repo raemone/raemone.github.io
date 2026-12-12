@@ -1,6 +1,6 @@
 // Edit forms for tasks, events and budget lines.
 import { S, saveTask, deleteTask, saveRow, deleteRow, newId, downstream, taskById, addDocument } from './store.js';
-import { PHASES, STATUSES, BUDGET_STATUSES, phaseOrder, phaseColor, statusLabel } from './schema.js';
+import { STATUSES, BUDGET_STATUSES, DATE_TYPES, basePhases, phaseOrder, phaseColor, statusLabel } from './schema.js';
 import { openModal, confirmDialog, formValues, options, toast, ICONS, fileIcon } from './ui.js';
 import { esc, today, splitList, fmtRange, fmtDate, firstName, fmtMoney, addDays } from './util.js';
 import { openDoc, uploadDialog } from './views/docs.js';
@@ -9,7 +9,7 @@ import { openSavedEmail } from './views/mail.js';
 const datalist = (id, items) => `<datalist id="${id}">${items.map((x) => `<option value="${esc(x)}">`).join('')}</datalist>`;
 
 export function phaseNames() {
-  return phaseOrder([...PHASES.map((p) => p.name), ...S.data.tasks.map((t) => t.phase).filter(Boolean)]);
+  return phaseOrder([...basePhases(), ...S.data.tasks.map((t) => t.phase).filter(Boolean)]);
 }
 
 export function ownerNames() {
@@ -33,12 +33,12 @@ export function gcalLink({ title, date, endDate, start_time, end_time, details =
   return `https://calendar.google.com/calendar/render?${p}`;
 }
 
-const cascadeConfirm = (deps, delta) =>
+const cascadeConfirm = (deps, delta, fixed = 0) =>
   confirmDialog(
     `${deps.length} task${deps.length > 1 ? 's' : ''} wait${deps.length > 1 ? '' : 's'} on this one (${deps
       .slice(0, 3)
       .map((d) => d.title)
-      .join(', ')}${deps.length > 3 ? '…' : ''}). Shift ${deps.length > 1 ? 'them' : 'it'} by ${delta > 0 ? '+' : ''}${delta} day${Math.abs(delta) > 1 ? 's' : ''} too?`,
+      .join(', ')}${deps.length > 3 ? '…' : ''}). Shift ${deps.length > 1 ? 'them' : 'it'} by ${delta > 0 ? '+' : ''}${delta} day${Math.abs(delta) > 1 ? 's' : ''} too?${fixed ? ` ${fixed} task${fixed > 1 ? 's' : ''} with a fixed date stay${fixed > 1 ? '' : 's'} put.` : ''}`,
     { ok: 'Shift them too', cancel: 'Only this task', title: 'Move dependent tasks?' },
   );
 
@@ -51,7 +51,7 @@ export function editTask(task = null, defaults = {}) {
   const isNew = !task;
   const t = task
     ? { ...task }
-    : { id: newId(), title: '', description: '', phase: '', start: today(), end: today(), status: 'todo', owner: '', depends_on: '', notes: '', ...defaults };
+    : { id: newId(), title: '', description: '', phase: '', start: today(), end: today(), date_type: 'Target', status: 'todo', owner: '', depends_on: '', notes: '', ...defaults };
   let deps = splitList(t.depends_on).filter((id) => taskById(id));
   // A task can't wait on itself or on anything that already waits on it.
   const blocked = new Set([t.id, ...downstream(t.id).map((x) => x.id)]);
@@ -73,7 +73,10 @@ export function editTask(task = null, defaults = {}) {
         <label class="field"><span>Start</span><input type="date" name="start" value="${esc(t.start)}"></label>
         <label class="field"><span>Due</span><input type="date" name="end" value="${esc(t.end)}"></label>
       </div>
-      <label class="field"><span>Who</span><input name="owner" list="dl-owner" value="${esc(t.owner)}" placeholder="Who is on it?"></label>
+      <div class="grid2">
+        <label class="field"><span>Who</span><input name="owner" list="dl-owner" value="${esc(t.owner)}" placeholder="Who is on it?"></label>
+        <label class="field"><span>Date type</span><input name="date_type" list="dl-dtype" value="${esc(t.date_type || '')}" placeholder="Target, Fixed…"></label>
+      </div>
       <label class="field"><span>Description</span><textarea name="description" rows="4">${esc(t.description)}</textarea></label>
       <div class="field"><span>Waits on</span>
         <div class="chips" data-deps></div>
@@ -93,7 +96,7 @@ export function editTask(task = null, defaults = {}) {
         ${money.length ? `<ul class="link-list">${money.map((b) => `<li><button type="button" class="link-row" data-budget="${esc(b.id)}">${ICONS.budget}<span>${esc(b.label)}</span><small>${esc(fmtMoney(b.type === 'income' ? b.amount : -b.amount, b.currency))}</small></button></li>`).join('')}</ul>` : ''}
       </section>`
       }
-      ${datalist('dl-phase', phaseNames())}${datalist('dl-owner', ownerNames())}`,
+      ${datalist('dl-phase', phaseNames())}${datalist('dl-owner', ownerNames())}${datalist('dl-dtype', DATE_TYPES)}`,
     footer: `
       ${isNew ? '' : `<button type="button" class="btn btn-danger-ghost" data-del>${ICONS.trash}<span>Delete</span></button>`}
       ${isNew ? '' : `<a class="btn btn-ghost" target="_blank" rel="noopener" data-gcal>${ICONS.cal}<span>Google Calendar</span></a>`}

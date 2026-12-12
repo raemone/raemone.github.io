@@ -20,7 +20,7 @@ export function render(el) {
     ...open.filter((t) => t.end >= t0 && t.end <= horizon).map((t) => ({ kind: 'task', date: t.end, item: t })),
     ...events.filter((e) => e.date >= t0 && e.date <= horizon).map((e) => ({ kind: 'event', date: e.date, item: e })),
   ].sort((a, b) => a.date.localeCompare(b.date) || (a.item.start_time || '').localeCompare(b.item.start_time || ''));
-  const doing = open.filter((t) => t.status === 'doing' || t.status === 'blocked');
+  const doing = open.filter((t) => ['doing', 'blocked', 'confirm'].includes(t.status)).sort((a, b) => (a.end || '9').localeCompare(b.end || '9'));
 
   const cur = S.settings.display_currency || 'EUR';
   const startBudget = toDisplay(S.settings.start_budget, S.settings.budget_currency || 'EUR');
@@ -70,11 +70,11 @@ export function render(el) {
       <section class="card"><h2>Next two weeks</h2>
         ${upcoming.length ? `<div class="list">${upcoming.slice(0, 10).map(row).join('')}</div>` : '<p class="muted">Nothing due in the next 14 days.</p>'}
       </section>
-      <section class="card"><h2>In progress</h2>
+      <section class="card"><h2>In progress & to confirm</h2>
         ${
           doing.length
-            ? `<div class="list">${doing.slice(0, 8).map((t) => `<button class="item" data-task="${esc(t.id)}"><span class="dot" style="--c:${phaseColor(t.phase)}"></span><span class="item-main"><b>${esc(t.title)}</b><small>${t.status === 'blocked' ? '<span class="tag tag-red">Blocked</span> ' : ''}Due ${esc(fmtDate(t.end))}${t.owner ? ` · ${esc(t.owner)}` : ''}</small></span></button>`).join('')}</div>`
-            : '<p class="muted">Nothing marked in progress.</p>'
+            ? `<div class="list">${doing.slice(0, 8).map((t) => `<button class="item" data-task="${esc(t.id)}"><span class="dot" style="--c:${phaseColor(t.phase)}"></span><span class="item-main"><b>${esc(t.title)}</b><small>${t.status === 'blocked' ? '<span class="tag tag-red">Blocked</span> ' : t.status === 'confirm' ? '<span class="tag tag-confirm">To confirm</span> ' : ''}Due ${esc(fmtDate(t.end))}${t.owner ? ` · ${esc(t.owner)}` : ''}</small></span></button>`).join('')}</div>`
+            : '<p class="muted">Nothing in progress or waiting for confirmation.</p>'
         }
       </section>
       <section class="card"><h2>Budget</h2>

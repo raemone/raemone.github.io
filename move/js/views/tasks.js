@@ -75,6 +75,7 @@ export function render(el) {
         <span class="task-meta">
           <span class="${late ? 'late' : ''}">${ICONS.calendar}${esc(fmtRange(t.start, t.end))}</span>
           ${t.status && t.status !== 'todo' && t.status !== 'done' ? `<span class="tag tag-${t.status}">${esc(statusLabel(t.status))}</span>` : ''}
+          ${t.date_type && !/^target$/i.test(t.date_type) ? `<span class="tag tag-dt">${esc(t.date_type)}</span>` : ''}
           ${t.owner ? `<span class="tag">${esc(t.owner)}</span>` : ''}
           ${nDeps ? `<span title="Waits on ${nDeps} task(s)">${ICONS.link}${nDeps}</span>` : ''}
           ${nDocs ? `<span>${ICONS.clip}${nDocs}</span>` : ''}
