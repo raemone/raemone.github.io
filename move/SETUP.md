@@ -1,0 +1,140 @@
+# Move to France: setup
+
+The planner is a static web app served from GitHub Pages at
+`https://raemone.github.io/move/`. It has no server of its own: each of you
+signs in with Google, and the app reads and writes your Google Sheet, Drive
+folder and Gmail directly from the browser.
+
+Before you set anything up, you can try the app at
+`https://raemone.github.io/move/?demo`. The demo keeps its data in that browser
+only.
+
+## What lives where
+
+| Thing | Where |
+| --- | --- |
+| Tasks, events, budget, document list, saved emails, settings | One Google Sheet, **Move to France — Planner**, with one tab each |
+| Uploaded documents and saved email attachments | The **Move to France / Documents** folder in the Drive of whoever creates the planner |
+| Emails | Each person's own Gmail, read-only. Emails you "save to plan" are copied as text into the *Emails* tab so the other person can read them too. |
+| App code | This folder (`move/`), public on GitHub. It contains no secrets. |
+
+You can edit the Sheet directly: the app picks up the changes on the next
+reload. Keep column A (`id`, or `key` in *Settings*) first in every tab. The
+other columns are matched by name.
+
+## One-time Google setup (about 10 minutes)
+
+You need a Google Cloud project so that Google lets the app ask for access to
+your Sheets, Drive and Gmail. It's free.
+
+1. **Create a project.** Go to <https://console.cloud.google.com/>, open the
+   project picker at the top, choose **New project**, and name it
+   `Move to France`.
+2. **Turn on the three APIs.** In **APIs & Services → Library**, search for
+   and enable each of:
+   - Google Sheets API
+   - Google Drive API
+   - Gmail API
+3. **Set up the consent screen.** Open **Google Auth Platform** (or
+   **APIs & Services → OAuth consent screen**):
+   - **Branding:** app name `Move to France`, with your email as the support
+     and developer contact.
+   - **Audience:** user type **External**, publishing status **Testing**.
+     Under **Test users**, add **your Gmail address and your wife's**. Only
+     test users can sign in.
+4. **Create the client ID.** In **Clients** (or **Credentials → Create
+   credentials → OAuth client ID**):
+   - Application type: **Web application**
+   - Name: `Move to France web`
+   - **Authorized JavaScript origins:** `https://raemone.github.io`. Also add
+     `http://localhost:8765` if you want to run the app on your computer.
+   - Leave **Authorized redirect URIs** empty.
+   - Click **Create** and copy the **Client ID**. It ends in
+     `.apps.googleusercontent.com`.
+5. **Put the ID in the app.** In `move/js/config.js`, replace
+   `YOUR_CLIENT_ID.apps.googleusercontent.com` with your client ID, then commit
+   and merge to `main`. The site redeploys in a couple of minutes. The client ID
+   is not a secret: Google only accepts it from the origins you listed.
+
+## First use
+
+1. Open `https://raemone.github.io/move/` and tap **Sign in with Google**.
+2. Google shows **"Google hasn't verified this app"**. That is expected for
+   your own app in testing mode: choose **Continue**, then allow all the
+   requested access. If you untick Gmail, the Mail tab will ask for it again
+   later.
+3. Tap **Create our planner** and enter the move date. Leave **Pre-fill with a
+   starter checklist** ticked to start from about 45 typical tasks (consulate
+   certificate, customs inventory, movers, CPAM, school, car, …) dated relative
+   to the move day. Delete whatever doesn't apply to you.
+4. Go to **Settings → Who has access**, enter your wife's Google email and tap
+   **Share**. She gets edit access to the sheet and the documents folder.
+5. She opens the same link and signs in. The app finds the shared planner on
+   its own. If it doesn't appear, she can paste the sheet link under **Open one
+   from a Google Sheets link**.
+
+## On your phones and tablets
+
+- **iPhone or iPad (Safari):** open the link, tap **Share → Add to Home
+  Screen**.
+- **Android (Chrome):** open the link, then **⋮ → Install app** (or **Add to
+  Home screen**).
+
+The app then opens full screen like a native app.
+
+## Gmail
+
+- **Label view:** in Gmail, create a label called `Move France` (you can change
+  the name in Settings) and apply it to move-related emails, by hand or with a
+  filter, e.g. *from:(consulat OR demenageur.example)*. Those emails appear
+  under **Mail → Label**.
+- **Search:** searches your own Gmail with the usual Gmail syntax
+  (`from:`, `has:attachment`, `after:2027/01/01`, …).
+- **Save to plan:** links the email to a task and copies its text into the
+  sheet, so your wife can read it even though it's in your inbox.
+- **Save to Drive:** puts an attachment in the shared Documents folder and
+  lists it under Documents, linked to the task you picked.
+
+The app only reads Gmail. It never sends, deletes or changes emails.
+
+## Things to know
+
+- **Hourly reconnect.** For an app without a server, Google issues one-hour
+  sessions. When one expires, a **Reconnect** button appears; tap it and
+  you're back in, usually without retyping anything.
+- **Testing mode.** Only the test users you listed can sign in. Google can ask
+  you to approve access again from time to time; that's normal in testing mode.
+  You don't need to publish or verify the app for the two of you.
+- **Working at the same time.** Both of you can edit at once. The app writes
+  each change to its own row and reloads the other person's changes when you
+  come back to the app (or when you tap ↻).
+- **Deleting documents.** Deleting a document you added also moves the file to
+  the Drive trash. A document someone else added is only removed from the app;
+  the file stays in Drive.
+
+## Running it locally
+
+From the repository root:
+
+```sh
+python3 -m http.server 8765
+```
+
+Then open <http://localhost:8765/move/?demo> for the demo, or
+<http://localhost:8765/move/> to sign in. Signing in locally requires
+`http://localhost:8765` in the client's authorized origins.
+
+## Code map
+
+| File | Role |
+| --- | --- |
+| `index.html`, `css/app.css` | Page and styles (phone first; sidebar from 900 px; dark mode) |
+| `js/config.js` | OAuth client ID and scopes |
+| `js/google.js` | Google sign-in and the Sheets / Drive / Gmail backend |
+| `js/demo.js` | Demo backend with the same interface, stored in the browser |
+| `js/store.js` | App state; every change goes through here and is queued to the backend |
+| `js/schema.js` | Sheet tabs and columns, phases, statuses |
+| `js/seed.js` | Starter checklist and budget |
+| `js/editors.js` | Task, event and budget forms; Google Calendar links |
+| `js/views/*.js` | One file per screen |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Installable app |
