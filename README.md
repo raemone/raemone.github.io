@@ -8,6 +8,7 @@ bilingual portfolio, standalone demo pages, and sample applications.
 | Path | Purpose |
 | --- | --- |
 | `whois/` | Astro portfolio published at the site root. See the [portfolio README](whois/README.md) for content editing and development. |
+| `move/` | Private family planner for moving back to France: a static app on Google Sheets, Drive and Gmail. See its [setup guide](move/SETUP.md). |
 | `demos.html` | Index of selected standalone chatbot demos. |
 | `WebReactSSO/` | React and TypeScript WebChat integration sample. See its [setup guide](WebReactSSO/README.md). |
 | `WebChatCodeSample/` | Standalone WebChat sample page. |
