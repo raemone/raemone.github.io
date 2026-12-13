@@ -3,6 +3,7 @@
 // state first, so the app feels instant, then are written to the backend; a
 // failed write reloads everything so the screen never shows unsaved data.
 import { SEED, STAPLES } from './seed.js';
+import { sumQty } from './units.js';
 
 export const SOURCES = {
   nyt: { label: 'NYT Cooking', short: 'NYT', search: 'https://cooking.nytimes.com/search?q=' },
@@ -28,6 +29,8 @@ export const CATEGORIES = {
 export const AISLES = { P: 'Produce', M: 'Meat & fish', D: 'Dairy & chilled', B: 'Bakery', S: 'Pantry', F: 'Frozen', O: 'Drinks & other' };
 export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const OUT = 'out'; // a day marked "leftovers / eating out"
+export const DEFAULT_PEOPLE = 4;
+export const MAX_NIGHTS = 3;
 
 // ---------- dates (local time, keys are YYYY-MM-DD)
 export const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -46,9 +49,10 @@ export const S = {
   members: [],
   recipes: [],
   cooks: [],
-  plan: {}, // day -> { day, recipe_id, out, cooked }
+  plan: {}, // day -> { day, recipe_id, out, cooked, servings, nights }
   shopping: {}, // week -> { week, checked, extras }
   staples: [],
+  household: DEFAULT_PEOPLE, // people a meal is planned for unless a day says otherwise
   seeded: false,
   suggestions: [],
   votes: [],
@@ -83,6 +87,7 @@ export async function reload({ quiet = false } = {}) {
   S.shopping = Object.fromEntries(t.shopping.map((r) => [r.week, r]));
   const settings = Object.fromEntries(t.settings.map((r) => [r.key, r.value]));
   S.staples = settings.staples || [...STAPLES];
+  S.household = Number(settings.servings) || DEFAULT_PEOPLE;
   S.seeded = !!settings.seeded;
   S.suggestions = t.suggestions;
   S.votes = t.votes;
@@ -114,6 +119,8 @@ export async function seedIfEmpty() {
     category: r.cat,
     tags: r.tags || [],
     notes: r.notes || '',
+    servings: DEFAULT_PEOPLE,
+    nights: r.nights || 1,
     ingredients: r.ing.map((line) => { const [qty, item, aisle] = line.split('|'); return { qty, item, aisle }; }),
   }));
   // Ticked off in the paper plan: logged as cooked last week, unrated.
@@ -181,19 +188,52 @@ export function deleteCook(id) {
 }
 
 // ---------- the plan
+export const nightsOf = (row) => Math.min(MAX_NIGHTS, Math.max(1, row?.nights || 1));
+export const peopleFor = (row) => row?.servings || S.household;
+// How much to scale a recipe's ingredients for a planned meal.
+export const scaleFor = (row, r) => peopleFor(row) / (r?.servings || DEFAULT_PEOPLE);
+
+// A week as the screens see it. `days[i]` is the recipe id planned that day
+// (or OUT, or null). A dish that lasts several nights covers the following
+// free days with its leftovers: `left[i]` is then { recipe_id, from } where
+// `from` is the day it was cooked. A meal planned on a covered day wins over
+// the leftovers.
 export function week(weekKey) {
   const days = [];
   const cooked = [];
-  for (let i = 0; i < 7; i++) {
-    const p = S.plan[addDays(weekKey, i)];
+  const rows = [];
+  const left = [];
+  let carry = null;
+  for (let i = -(MAX_NIGHTS - 1); i < 7; i++) {
+    const day = addDays(weekKey, i);
+    const p = S.plan[day];
+    let l = null;
+    if (p) carry = p.recipe_id && !p.out && nightsOf(p) > 1 ? { recipe_id: p.recipe_id, from: day, more: nightsOf(p) - 1 } : null;
+    else if (carry) {
+      l = { recipe_id: carry.recipe_id, from: carry.from };
+      carry = --carry.more ? carry : null;
+    }
+    if (i < 0) continue;
     days.push(p?.out ? OUT : p?.recipe_id || null);
     cooked.push(!!p?.cooked);
+    rows.push(p || null);
+    left.push(l);
   }
-  return { days, cooked };
+  return { days, cooked, rows, left };
 }
 
+// Days with nothing on them: no meal and no leftovers.
+export const freeDays = (weekKey) => {
+  const w = week(weekKey);
+  return w.days.map((d, i) => (d || w.left[i] ? -1 : i)).filter((i) => i >= 0);
+};
+
 function planRow(day, value) {
-  return { day, recipe_id: value && value !== OUT ? value : null, out: value === OUT, cooked: false, updated_at: new Date().toISOString() };
+  const r = value && value !== OUT ? recipe(value) : null;
+  return {
+    day, recipe_id: r ? r.id : null, out: value === OUT, cooked: false,
+    servings: null, nights: r ? nightsOf(r) : 1, updated_at: new Date().toISOString(),
+  };
 }
 
 export function setDay(weekKey, i, value) {
@@ -204,6 +244,45 @@ export function setDay(weekKey, i, value) {
   }
   S.plan[day] = planRow(day, value);
   return persist(() => backend.upsert('plan', [S.plan[day]]));
+}
+
+// People and nights for one planned meal.
+export function setDayOptions(weekKey, i, { servings, nights }) {
+  const p = S.plan[addDays(weekKey, i)];
+  if (!p) return;
+  if (servings !== undefined) p.servings = servings === S.household ? null : servings;
+  if (nights !== undefined) p.nights = nights;
+  p.updated_at = new Date().toISOString();
+  return persist(() => backend.upsert('plan', [p]));
+}
+
+// Cook day i's meal on day j instead, and day j's on day i. Leftovers follow
+// the dish they come from.
+export function swapDays(weekKey, i, j) {
+  if (i === j) return;
+  const a = addDays(weekKey, i);
+  const b = addDays(weekKey, j);
+  const ra = S.plan[a];
+  const rb = S.plan[b];
+  if (ra?.cooked || rb?.cooked) return;
+  const now = new Date().toISOString();
+  const writes = [];
+  const removes = [];
+  delete S.plan[a];
+  delete S.plan[b];
+  if (ra) writes.push((S.plan[b] = { ...ra, day: b, updated_at: now }));
+  else removes.push(b);
+  if (rb) writes.push((S.plan[a] = { ...rb, day: a, updated_at: now }));
+  else removes.push(a);
+  return persist(async () => {
+    if (writes.length) await backend.upsert('plan', writes);
+    for (const day of removes) await backend.remove('plan', { day });
+  });
+}
+
+export function setHousehold(n) {
+  S.household = n;
+  return persist(() => backend.upsert('settings', [{ key: 'servings', value: n }]));
 }
 
 export function setCooked(weekKey, i, cooked) {
@@ -265,11 +344,11 @@ export function suggestDay(weekKey, i) {
   return setDay(weekKey, i, pick(weekKey, i, previous));
 }
 
-// Fills the empty days: the family's most-voted suggestions first, then the
-// rotation.
+// Fills the free days: the family's most-voted suggestions first, then the
+// rotation. A dish that lasts two nights leaves the next day to its leftovers.
 export function suggestWeek(weekKey) {
   const rows = [];
-  const empty = () => week(weekKey).days.map((d, i) => (d ? -1 : i)).filter((i) => i >= 0);
+  const empty = () => freeDays(weekKey);
   const place = (i, id) => {
     const day = addDays(weekKey, i);
     S.plan[day] = planRow(day, id);
@@ -341,63 +420,42 @@ export function shop(weekKey) {
 }
 
 export const saveShop = (weekKey) => persist(() => backend.upsert('shopping', [shop(weekKey)]));
-export const isStaple = (item) => S.staples.some((s) => norm(s) === norm(item));
+export const isStaple = (item) => S.staples.some((s) => itemKey(s) === itemKey(item));
 
 export function setStaples(list) {
   S.staples = list;
   return persist(() => backend.upsert('settings', [{ key: 'staples', value: list }]));
 }
 
-// Adds up quantities that share a unit ("200 g" + "300 g" = "500 g") and lists
-// the rest side by side; this is a high-level list, not a precise one.
-function sumQty(qtys) {
-  const units = new Map();
-  const loose = [];
-  let bare = 0;
-  for (const q of qtys) {
-    const t = String(q || '').trim();
-    if (!t) continue;
-    const m = t.replace(',', '.').match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*(g|kg|ml|cl|l)?$/i);
-    if (!m) { loose.push(t); continue; }
-    const n = m[1].includes('/') ? m[1].split('/').reduce((a, b) => a / b) : Number(m[1]);
-    if (!m[2]) { bare += n; continue; }
-    let unit = m[2].toLowerCase();
-    let v = n;
-    if (unit === 'kg') { unit = 'g'; v *= 1000; }
-    if (unit === 'l') { unit = 'ml'; v *= 1000; }
-    if (unit === 'cl') { unit = 'ml'; v *= 10; }
-    units.set(unit, (units.get(unit) || 0) + v);
-  }
-  const fmt = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
-  const out = [];
-  if (bare) out.push(fmt(bare));
-  for (const [u, v] of units) {
-    if (u === 'g') out.push(v >= 1000 ? `${fmt(v / 1000)} kg` : `${fmt(v)} g`);
-    else out.push(v >= 1000 ? `${fmt(v / 1000)} l` : v % 10 === 0 ? `${fmt(v / 10)} cl` : `${fmt(v)} ml`);
-  }
-  return [...out, ...loose].join(' + ');
-}
+// Singular form, so "Onion" and "Onions" (or "Tomato"/"Tomatoes") are one line.
+const itemKey = (item) => norm(item).split(/\s+/).map((w) => w
+  .replace(/ies$/, 'y').replace(/oes$/, 'o').replace(/(ch|sh|ss|x)es$/, '$1').replace(/([^s])s$/, '$1').replace(/(eau|eu)x$/, '$1'),
+).join(' ');
 
-export function shoppingList(weekKey) {
+// Ingredients of the week's meals, each scaled for the people it's planned
+// for, added up and shown in `system` units. Leftover days buy nothing.
+export function shoppingList(weekKey, system) {
   const map = new Map();
-  for (const id of week(weekKey).days) {
+  const w = week(weekKey);
+  w.days.forEach((id, i) => {
     const r = id && id !== OUT && recipe(id);
-    if (!r) continue;
+    if (!r) return;
+    const factor = scaleFor(w.rows[i], r);
     for (const ing of r.ingredients) {
       if (!ing.item?.trim()) continue;
-      const key = norm(ing.item).replace(/(s|x)\b/g, ''); // oignon = oignons
+      const key = itemKey(ing.item);
       const e = map.get(key) || { key, item: ing.item.trim(), aisle: ing.aisle || 'O', qtys: [], recipes: [] };
-      e.qtys.push(ing.qty);
+      e.qtys.push({ qty: ing.qty, factor });
       if (!e.recipes.includes(r.name)) e.recipes.push(r.name);
       map.set(key, e);
     }
-  }
+  });
   for (const x of shop(weekKey).extras) {
     const key = 'x:' + x.id;
     map.set(key, { key, item: x.item, aisle: x.aisle || 'O', qtys: [], recipes: [], extraId: x.id });
   }
-  const items = [...map.values()].map((e) => ({ ...e, qty: sumQty(e.qtys), staple: !e.extraId && isStaple(e.item) }));
-  items.sort((a, b) => a.item.localeCompare(b.item, 'fr'));
+  const items = [...map.values()].map((e) => ({ ...e, qty: sumQty(e.qtys, system), staple: !e.extraId && isStaple(e.item) }));
+  items.sort((a, b) => a.item.localeCompare(b.item, 'en'));
   return items;
 }
 
@@ -412,6 +470,7 @@ export function backup() {
     plan: Object.values(S.plan),
     shopping: Object.values(S.shopping),
     staples: S.staples,
+    servings: S.household,
   };
 }
 
@@ -428,5 +487,6 @@ export async function restore(data) {
   if (data.plan?.length) await backend.upsert('plan', data.plan);
   if (data.shopping?.length) await backend.upsert('shopping', data.shopping);
   if (data.staples) await backend.upsert('settings', [{ key: 'staples', value: data.staples }, { key: 'seeded', value: true }]);
+  if (data.servings) await backend.upsert('settings', [{ key: 'servings', value: data.servings }]);
   await reload();
 }

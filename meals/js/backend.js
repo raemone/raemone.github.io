@@ -89,7 +89,7 @@ function supabaseBackend() {
 }
 
 // ---------------------------------------------------------------- Demo
-const DEMO_KEY = 'meals-demo-v2';
+const DEMO_KEY = 'meals-demo-v3';
 const DEMO_FAMILY = [
   { id: 'demo-papa', name: 'Papa', role: 'parent', login: 'papa@example.com', emoji: '👨‍🍳' },
   { id: 'demo-maman', name: 'Maman', role: 'parent', login: 'maman@example.com', emoji: '👩‍🍳' },

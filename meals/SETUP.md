@@ -73,6 +73,9 @@ password, which you can keep or change.
 - **Kid:** enter their first name. They sign in on the *Kid* side with their
   first name and the password, so write it down for them.
 
+The Family tab is also where you set how many people you usually cook for
+(4 to start with). Recipes and the shopping list scale to it.
+
 Use **Password** on anyone's row to set a new password. If both parents are
 locked out, reset a password in the Supabase dashboard under
 *Authentication → Users*.

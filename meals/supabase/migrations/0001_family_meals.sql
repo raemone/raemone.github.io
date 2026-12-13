@@ -70,6 +70,10 @@ create table public.recipes (
   category text not null default 'pasta',
   tags text[] not null default '{}',
   notes text not null default '',
+  -- People the ingredient list is written for, and how many nights the dish
+  -- lasts (leftovers cover the following days).
+  servings smallint not null default 4 check (servings between 1 and 30),
+  nights smallint not null default 1 check (nights between 1 and 3),
   ingredients jsonb not null default '[]' check (jsonb_typeof(ingredients) = 'array'),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -93,6 +97,8 @@ create table public.plan (
   recipe_id uuid references public.recipes (id) on delete set null,
   out boolean not null default false,
   cooked boolean not null default false,
+  servings smallint check (servings between 1 and 30), -- null: the household size
+  nights smallint not null default 1 check (nights between 1 and 3),
   updated_at timestamptz not null default now()
 );
 

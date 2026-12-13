@@ -1,7 +1,8 @@
 // Keeps the app usable offline (in the shop with poor signal) and quick to
 // open from the home screen. Network first, so a new version is picked up on
-// the next visit. All data lives in localStorage, not in this cache.
-const CACHE = 'meals-shell-v2';
+// the next visit. Only the app's own files are cached: the family's data
+// comes from Supabase (another origin) and is never stored here.
+const CACHE = 'meals-shell-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

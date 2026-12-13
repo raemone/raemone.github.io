@@ -5,12 +5,13 @@ import { createBackend } from './backend.js';
 import { chef, chefSays } from './chef.js';
 import { isConfigured, isDemo } from './config.js';
 import {
-  AISLES, CATEGORIES, DAYS, OUT, SOURCES, S,
-  addDays, backup, clearWeek, deleteCook, deleteRecipe, fromKey, historyOf, init, isParent, isStaple,
-  lastCooked, member, mondayOf, myRating, norm, onChange, rate, ratingOf, ratingsOn, recipe, reload, restore, saveShop,
-  score, seedIfEmpty, setCooked, setDay, setStaples, shop, shoppingList, suggest, suggestDay, suggestWeek,
-  suggestionsFor, todayKey, toggleVote, uid, upsertRecipe, week, withdraw,
+  AISLES, CATEGORIES, DAYS, DEFAULT_PEOPLE, MAX_NIGHTS, OUT, SOURCES, S,
+  addDays, backup, clearWeek, deleteCook, deleteRecipe, freeDays, fromKey, historyOf, init, isParent, isStaple,
+  lastCooked, member, mondayOf, myRating, nightsOf, norm, onChange, peopleFor, rate, ratingOf, ratingsOn, recipe, reload,
+  restore, saveShop, score, seedIfEmpty, setCooked, setDay, setDayOptions, setHousehold, setStaples, shop, shoppingList,
+  suggest, suggestDay, suggestWeek, suggestionsFor, swapDays, todayKey, toggleVote, uid, upsertRecipe, week, withdraw,
 } from './store.js';
+import { getUnits, setUnits, showQty, splitIngredient } from './units.js';
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -41,6 +42,10 @@ const ICON = {
   share: I('<path d="M12 3v13M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'),
   pantry: I('<path d="M5 3h14v18H5zM5 9h14M5 15h14"/>'),
   lock: I('<rect x="4.5" y="10.5" width="15" height="10.5" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>'),
+  more: I('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+  grip: I('<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>'),
+  minus: I('<path d="M5 12h14"/>'),
+  people: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.2 3.2 0 0 1 0 6.4M18 14a6 6 0 0 1 3 6"/>'),
 };
 
 const EMOJIS = ['🙂', '😎', '🤩', '🦄', '🦖', '🐱', '🐶', '🦊', '🐼', '🐸', '🐙', '🦁', '🐯', '🐰', '🐻', '🐧', '🦋', '⚽', '🎸', '🌈', '⭐', '🍕', '🍓', '🧁', '👨‍🍳', '👩‍🍳', '🧑‍🍳', '👑'];
@@ -66,6 +71,15 @@ const ago = (k) => {
   if (d < 60) return `${Math.round(d / 7)}w ago`;
   return `${Math.round(d / 30)}mo ago`;
 };
+// "−  4  +" control. `data-step` buttons carry -1 / +1.
+const stepper = (value, label) => `<div class="stepper" role="group" aria-label="${label}">
+    <button type="button" class="icon-btn sm" data-step="-1" aria-label="Fewer">${ICON.minus}</button>
+    <output data-value>${value}</output>
+    <button type="button" class="icon-btn sm" data-step="1" aria-label="More">${ICON.plus}</button></div>`;
+const unitsToggle = (compact = false) => `<div class="seg seg-sm" role="group" aria-label="Units" data-units>
+    <button type="button" class="${getUnits() === 'metric' ? 'on' : ''}" data-u="metric" aria-pressed="${getUnits() === 'metric'}">${compact ? 'Metric' : 'Metric (g, ml)'}</button>
+    <button type="button" class="${getUnits() === 'us' ? 'on' : ''}" data-u="us" aria-pressed="${getUnits() === 'us'}">${compact ? 'US' : 'US (oz, cups)'}</button></div>`;
+const nightsLabel = (n) => (n > 1 ? `${n} nights` : '1 night');
 const recipeLink = (r) => safeUrl(r.url) || (SOURCES[r.source]?.search ? SOURCES[r.source].search + encodeURIComponent(r.name) : '');
 const firstName = () => S.me?.name || '';
 
@@ -128,7 +142,7 @@ function loginScreen({ kid = false, error = '' } = {}) {
   if (backend.demo) return demoLogin();
   screen(`<form class="login" data-login novalidate>
     ${chef({ wave: true })}
-    <h1>Bonjour !</h1>
+    <h1>Hello!</h1>
     <p class="muted">Sign in to see what’s cooking.</p>
     <div class="seg" role="tablist">
       <button type="button" role="tab" aria-selected="${!kid}" class="${kid ? '' : 'on'}" data-mode="grown">Grown-up</button>
@@ -198,7 +212,7 @@ function setupScreen() {
 function demoLogin() {
   screen(`<div class="login">
     ${chef({ wave: true })}
-    <h1>Bonjour !</h1>
+    <h1>Hello!</h1>
     <p class="muted">Demo: pick who you are. Everything stays on this device.</p>
     <div class="who-grid">${backend.family_members.map((m) => `<button class="who-btn" data-id="${m.id}"><span class="big-emoji">${m.emoji}</span>${esc(m.name)}<span class="small muted">${m.role}</span></button>`).join('')}</div>
   </div>`);
@@ -258,6 +272,8 @@ function meSheet() {
     <div class="me-head"><span class="big-emoji">${esc(S.me.emoji)}</span><div><strong>${esc(S.me.name)}</strong><div class="small muted">${S.me.role === 'parent' ? 'Parent' : 'Kid'}${backend.demo ? ' · demo' : ''}</div></div></div>
     <h3>My picture</h3>
     <div class="emoji-grid">${EMOJIS.map((e) => `<button type="button" class="${e === S.me.emoji ? 'on' : ''}" data-emoji="${e}">${e}</button>`).join('')}</div>
+    <h3>Units on this device</h3>
+    ${unitsToggle()}
     ${backend.demo ? '' : `<h3>Change my password</h3>
     <form class="row" data-pw><input type="password" name="pw" autocomplete="new-password" placeholder="New password (8+ characters)" minlength="8"><button class="btn">Save</button></form>`}`;
   modal('Me', body, {
@@ -273,6 +289,12 @@ function meSheet() {
           $('.me-head .big-emoji', dlg).textContent = S.me.emoji;
           pending = true;
           backend.updateEmoji(S.me.id, S.me.emoji).catch((err) => toast(err.message, { error: true }));
+        }
+        const u = e.target.closest('[data-u]');
+        if (u) {
+          setUnits(u.dataset.u);
+          dlg.querySelectorAll('[data-u]').forEach((b) => { b.classList.toggle('on', b === u); b.setAttribute('aria-pressed', b === u); });
+          pending = true;
         }
         if (e.target.closest('[data-signout]')) { close(); stopPolling(); await backend.signOut(); S.me = null; boot(); }
         if (e.target.closest('[data-reset-demo]') && confirm('Reset the demo to its starting point?')) { backend.reset(); location.reload(); }
@@ -293,43 +315,45 @@ function meSheet() {
 function greeting() {
   const k = ui.weekKey;
   const ideas = suggestionsFor(k);
-  const planned = week(k).days.filter(Boolean).length;
-  const hello = `${new Date().getHours() < 17 ? 'Bonjour' : 'Bonsoir'} ${esc(firstName())} !`;
+  const free = freeDays(k).length;
+  const h = new Date().getHours();
+  const hello = `${h < 12 ? 'Good morning' : h < 18 ? 'Hello' : 'Good evening'}, ${esc(firstName())}!`;
   if (!isParent()) {
     const mine = ideas.filter((s) => s.member_id === S.me.id).length;
-    return `${hello} ${mine ? `You suggested ${mine} dish${mine > 1 ? 'es' : ''} this week. Merci !` : 'What would you like to eat this week? <a href="#ideas">Suggest a dish</a>!'}`;
+    return `${hello} ${mine ? `You suggested ${mine} dish${mine > 1 ? 'es' : ''} this week. Thank you!` : 'What would you like to eat this week? <a href="#ideas">Suggest a dish</a>!'}`;
   }
-  if (!planned) return `${hello} Let’s plan the week.${ideas.length ? ` The family has <a href="#ideas">${ideas.length} idea${ideas.length > 1 ? 's' : ''}</a>.` : ''}`;
-  if (planned < 7) return `${hello} ${7 - planned} day${planned < 6 ? 's' : ''} left to plan.`;
-  return `${hello} The week is planned. Bon appétit !`;
+  if (free === 7) return `${hello} Let’s plan the week.${ideas.length ? ` The family has <a href="#ideas">${ideas.length} idea${ideas.length > 1 ? 's' : ''}</a>.` : ''}`;
+  if (free) return `${hello} ${free} day${free > 1 ? 's' : ''} left to plan.`;
+  return `${hello} The week is planned. Enjoy!`;
 }
 
 function renderWeek(root) {
   const k = ui.weekKey;
   const w = week(k);
   const today = todayKey();
-  const planned = w.days.filter(Boolean).length;
+  const planned = 7 - freeDays(k).length;
   const parent = isParent();
   root.innerHTML = `
     ${chefSays(greeting())}
     ${weekNav()}
     <div class="btn-row mb">
       ${parent ? `<button class="btn btn-primary" data-act="suggest">${ICON.spark} ${planned ? 'Fill empty days' : 'Plan the week for me'}</button>
-        <a class="btn" href="#shop">${ICON.cart} Shopping</a>
+        <a class="btn hide-phone" href="#shop">${ICON.cart} Shopping</a>
         ${planned ? `<button class="icon-btn" data-act="clear" title="Clear the week" aria-label="Clear the week">${ICON.trash}</button>` : ''}`
       : `<button class="btn btn-primary" data-act="idea">${ICON.idea} Suggest a dish</button>`}
     </div>
     <div class="week-layout">
-      <ol class="days">${w.days.map((id, i) => dayRow(k, i, id, w.cooked[i], addDays(k, i) === today)).join('')}</ol>
+      <ol class="days">${w.days.map((id, i) => dayRow(k, i, w, addDays(k, i) === today)).join('')}</ol>
       <aside class="side-ideas">
         <div class="side-head"><h2>Family ideas</h2><a class="small" href="#ideas">See all</a></div>
         ${ideasList(k, { limit: 6, compact: true })}
       </aside>
     </div>
-    ${parent ? '<p class="small muted">“Plan the week for me” starts with the dishes the family voted for, then favours well-rated dishes you haven’t had for a while. It mixes up the kinds of dish and keeps weekend dishes for Saturday and Sunday.</p>' : ''}`;
+    ${parent ? `<p class="small muted">Drag ${ICON.grip} to swap two days. Gratins, stews and big pasta dishes cover the next day with leftovers. “Plan the week for me” starts with the dishes the family voted for, then favours well-rated dishes you haven’t had for a while, and keeps weekend dishes for Saturday and Sunday.</p>` : ''}`;
 
   bindWeekNav(root);
   bindIdeas(root, k);
+  if (parent) bindDrag(root, k);
   root.addEventListener('click', (e) => {
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -342,7 +366,9 @@ function renderWeek(root) {
       case 'pick': pickRecipe(k, i); break;
       case 'reroll': suggestDay(k, i); break;
       case 'remove': setDay(k, i, null); break;
-      case 'open': openRecipe(w.days[i]); break;
+      case 'more': daySheet(k, i); break;
+      case 'open': openRecipe(w.days[i], { weekKey: k, i }); break;
+      case 'open-left': openRecipe(w.left[i].recipe_id); break;
       case 'cooked': rateSheet(w.days[i], day); setCooked(k, i, true); break;
       case 'uncook': setCooked(k, i, false); break;
       case 'rate': rateSheet(w.days[i], day); break;
@@ -350,24 +376,38 @@ function renderWeek(root) {
   });
 }
 
-function dayRow(k, i, id, cooked, isToday) {
+function dayRow(k, i, w, isToday) {
+  const id = w.days[i];
+  const cooked = w.cooked[i];
   const date = addDays(k, i);
   const parent = isParent();
   const head = `<div class="day-name"><strong>${DAYS[i].slice(0, 3)}</strong><span>${fromKey(date).getDate()}</span></div>`;
   const cls = `day${isToday ? ' today' : ''}`;
+  const grip = (label) => `<button class="icon-btn drag" data-drag="${i}" aria-label="Move ${esc(label)}" title="Drag to another day">${ICON.grip}</button>`;
+  const left = w.left[i];
+  if (!id && left) {
+    const r = recipe(left.recipe_id);
+    return `<li class="${cls} left" data-i="${i}">${head}
+      <button class="day-main" data-act="open-left" data-i="${i}">
+        <span class="day-title">Leftovers</span>
+        <span class="meta small muted">${esc(r?.name || 'Deleted recipe')} · from ${DAYS[(daysFrom(k, left.from) + 7) % 7]}</span>
+      </button>
+      ${parent ? `<div class="day-actions"><button class="icon-btn" data-act="pick" data-i="${i}" title="Cook something else" aria-label="Cook something else on ${DAYS[i]}">${ICON.plus}</button></div>` : ''}</li>`;
+  }
   if (!id) {
     return parent
-      ? `<li class="${cls} empty">${head}
+      ? `<li class="${cls} empty" data-i="${i}">${head}
           <button class="day-pick" data-act="pick" data-i="${i}">${ICON.plus} Pick a recipe</button>
           <button class="icon-btn" data-act="reroll" data-i="${i}" title="Let the chef choose" aria-label="Let the chef choose for ${DAYS[i]}">${ICON.spark}</button></li>`
-      : `<li class="${cls} empty">${head}<div class="grow muted">Not planned yet</div></li>`;
+      : `<li class="${cls} empty" data-i="${i}">${head}<div class="grow muted">Not planned yet</div></li>`;
   }
   if (id === OUT) {
-    return `<li class="${cls} out">${head}<div class="grow muted">Leftovers / eating out</div>
-      ${parent ? `<button class="icon-btn" data-act="remove" data-i="${i}" aria-label="Clear ${DAYS[i]}">${ICON.x}</button>` : ''}</li>`;
+    return `<li class="${cls} out" data-i="${i}">${head}<div class="grow muted">Leftovers / eating out</div>
+      ${parent ? `<div class="day-actions"><button class="icon-btn" data-act="remove" data-i="${i}" aria-label="Clear ${DAYS[i]}">${ICON.x}</button>${grip('eating out')}</div>` : ''}</li>`;
   }
   const r = recipe(id);
-  if (!r) return `<li class="${cls}">${head}<div class="grow muted">Deleted recipe</div>${parent ? `<button class="icon-btn" data-act="remove" data-i="${i}" aria-label="Clear">${ICON.x}</button>` : ''}</li>`;
+  if (!r) return `<li class="${cls}" data-i="${i}">${head}<div class="grow muted">Deleted recipe</div>${parent ? `<button class="icon-btn" data-act="remove" data-i="${i}" aria-label="Clear">${ICON.x}</button>` : ''}</li>`;
+  const row = w.rows[i];
   const ratings = ratingsOn(id, date);
   const avg = ratings.length ? ratings.reduce((n, c) => n + c.rating, 0) / ratings.length : null;
   const iRated = !!myRating(id, date)?.rating;
@@ -378,17 +418,141 @@ function dayRow(k, i, id, cooked, isToday) {
       ${parent ? `<button class="icon-btn" data-act="uncook" data-i="${i}" title="Not cooked after all" aria-label="Undo cooked">${ICON.undo}</button>` : ''}`;
   } else if (parent) {
     actions = `<button class="icon-btn" data-act="cooked" data-i="${i}" title="We ate it! Rate it" aria-label="Mark ${esc(r.name)} as cooked">${ICON.check}</button>
-      <button class="icon-btn" data-act="reroll" data-i="${i}" title="Swap for another" aria-label="Swap">${ICON.shuffle}</button>
-      <button class="icon-btn" data-act="remove" data-i="${i}" title="Remove" aria-label="Remove">${ICON.x}</button>`;
+      <button class="icon-btn" data-act="more" data-i="${i}" title="People, nights, move…" aria-label="Options for ${DAYS[i]}">${ICON.more}</button>
+      ${grip(r.name)}`;
   }
   const raters = ratings.map((c) => esc(member(c.member_id)?.emoji || '')).join('');
-  return `<li class="${cls}${cooked ? ' done' : ''}">${head}
+  const people = peopleFor(row);
+  const extra = `${nightsOf(row) > 1 ? `<span class="tag tag-nights">${nightsLabel(nightsOf(row))}</span>` : ''}${people !== S.household ? `<span class="tag">${ICON.people} ${people}</span>` : ''}`;
+  return `<li class="${cls}${cooked ? ' done' : ''}" data-i="${i}">${head}
     <button class="day-main" data-act="open" data-i="${i}">
       <span class="day-title">${esc(r.name)}</span>
-      <span class="meta">${srcTag(r)} <span class="tag">${esc(CATEGORIES[r.category] || '')}</span>${cooked ? `<span class="raters">${raters}</span>` : stars(ratingOf(r.id), { empty: false })}</span>
+      <span class="meta">${srcTag(r)}${extra}${cooked ? `<span class="raters">${raters}</span>` : stars(ratingOf(r.id), { empty: false })}</span>
     </button>
     <div class="day-actions">${actions}</div>
   </li>`;
+}
+
+const daysFrom = (k, day) => Math.round((fromKey(day) - fromKey(k)) / 86400000);
+
+// Drag a day's meal onto another day to swap them. Works with a finger on
+// iPhone and iPad (pointer events). Holding near the top or bottom of the
+// visible list scrolls it, so Monday can go to Sunday on a small screen. A tap
+// on the handle opens the same options as the ⋯ button.
+function bindDrag(root, k) {
+  root.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('[data-drag]');
+    if (!h || e.button > 0) return;
+    e.preventDefault();
+    const from = Number(h.dataset.drag);
+    const items = [...root.querySelectorAll('.days > li')];
+    const src = items[from];
+    const w = week(k);
+    const rects = items.map((li) => { const r = li.getBoundingClientRect(); return { top: r.top + scrollY, bottom: r.bottom + scrollY }; });
+    // The part of the screen not covered by the sticky header or the tab bar.
+    const header = $('.top')?.getBoundingClientRect().bottom || 0;
+    const tabs = $('.tabs');
+    const tabsTop = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect().top : innerHeight;
+    const startY = e.clientY + scrollY;
+    let pointerY = e.clientY;
+    let target = from;
+    let moved = false;
+    h.setPointerCapture(e.pointerId);
+    src.classList.add('dragging');
+    const update = () => {
+      const y = pointerY + scrollY;
+      src.style.transform = `translateY(${y - startY}px)`;
+      const over = rects.findIndex((r) => y >= r.top && y < r.bottom);
+      if (over < 0) return;
+      const t = w.cooked[over] ? from : over;
+      if (t === target) return;
+      items[target]?.classList.remove('drop');
+      target = t;
+      if (target !== from) items[target].classList.add('drop');
+    };
+    let raf = 0;
+    const tick = () => {
+      const top = header + 48;
+      const bottom = tabsTop - 48;
+      const speed = pointerY < top ? -Math.min(16, 2 + (top - pointerY) / 4) : pointerY > bottom ? Math.min(16, 2 + (pointerY - bottom) / 4) : 0;
+      if (moved && speed) {
+        const before = scrollY;
+        scrollBy(0, speed);
+        if (scrollY !== before) update();
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const move = (ev) => {
+      pointerY = ev.clientY;
+      if (Math.abs(ev.clientY + scrollY - startY) > 6) moved = true;
+      update();
+    };
+    const end = (ev) => {
+      cancelAnimationFrame(raf);
+      h.removeEventListener('pointermove', move);
+      h.removeEventListener('pointerup', end);
+      h.removeEventListener('pointercancel', end);
+      src.classList.remove('dragging');
+      src.style.transform = '';
+      items[target]?.classList.remove('drop');
+      if (ev.type === 'pointercancel') return;
+      if (!moved) return w.days[from] === OUT ? null : daySheet(k, from);
+      if (target !== from) {
+        swapDays(k, from, target);
+        toast(`Moved to ${DAYS[target]}`);
+      }
+    };
+    h.addEventListener('pointermove', move);
+    h.addEventListener('pointerup', end);
+    h.addEventListener('pointercancel', end);
+  });
+}
+
+// One planned meal: people, nights, move to another day, swap or remove.
+function daySheet(k, i) {
+  const w = week(k);
+  const r = recipe(w.days[i]);
+  const row = w.rows[i];
+  if (!r || !row) return;
+  let people = peopleFor(row);
+  let nights = nightsOf(row);
+  const body = `
+    <button class="linkbtn day-sheet-title" data-open-r>${esc(r.name)}</button>
+    <div class="opt-row"><div><strong>People</strong><div class="small muted">The shopping list scales to match.</div></div>${stepper(people, 'People')}</div>
+    <div class="opt-row"><div><strong>Nights</strong><div class="small muted">Leftovers fill the next day.</div></div>
+      <div class="seg seg-sm nights">${Array.from({ length: MAX_NIGHTS }, (_, n) => `<button type="button" class="${n + 1 === nights ? 'on' : ''}" data-nights="${n + 1}">${n + 1}</button>`).join('')}</div></div>
+    <h3>Move to</h3>
+    <div class="daypick">${DAYS.map((d, j) => {
+      if (j === i) return '';
+      const cur = w.days[j];
+      const label = cur === OUT ? 'Eating out' : cur ? recipe(cur)?.name || '' : w.left[j] ? 'Leftovers' : 'Free';
+      return `<button class="day-chip${cur ? '' : ' free'}" data-to="${j}" ${w.cooked[j] ? 'disabled' : ''}><strong>${d.slice(0, 3)} ${fromKey(addDays(k, j)).getDate()}</strong><span>${cur ? 'Swap with ' : ''}${esc(label)}</span></button>`;
+    }).join('')}</div>`;
+  modal(`${DAYS[i]} ${fmtDate(addDays(k, i))}`, body, {
+    footer: `<button class="btn btn-danger-ghost" data-remove>${ICON.trash} Remove</button><span class="grow"></span><button class="btn" data-reroll>${ICON.shuffle} Another dish</button>`,
+    onMount(dlg, close) {
+      dlg.addEventListener('click', (e) => {
+        const st = e.target.closest('[data-step]');
+        if (st) {
+          people = Math.min(30, Math.max(1, people + Number(st.dataset.step)));
+          $('[data-value]', dlg).textContent = people;
+          setDayOptions(k, i, { servings: people });
+        }
+        const nb = e.target.closest('[data-nights]');
+        if (nb) {
+          nights = Number(nb.dataset.nights);
+          dlg.querySelectorAll('[data-nights]').forEach((b) => b.classList.toggle('on', b === nb));
+          setDayOptions(k, i, { nights });
+        }
+        const to = e.target.closest('[data-to]');
+        if (to) { close(); swapDays(k, i, Number(to.dataset.to)); toast(`Moved to ${DAYS[to.dataset.to]}`); }
+        if (e.target.closest('[data-open-r]')) { close(); openRecipe(r.id, { weekKey: k, i }); }
+        if (e.target.closest('[data-remove]')) { close(); setDay(k, i, null); }
+        if (e.target.closest('[data-reroll]')) { close(); suggestDay(k, i); }
+      });
+    },
+  });
 }
 
 function pickRecipe(k, i) {
@@ -441,7 +605,7 @@ function rateSheet(recipeId, date) {
         if (!rating) return toast('Pick some stars first');
         close();
         rate({ recipe_id: recipeId, date, rating, note: $('[data-note]', dlg).value.trim() });
-        toast(rating >= 4 ? 'Miam ! Rating saved' : 'Rating saved');
+        toast(rating >= 4 ? 'Yum! Rating saved' : 'Rating saved');
       };
     },
   });
@@ -553,7 +717,7 @@ function planSheet(k, recipeId) {
   const body = `<p class="muted">${esc(r.name)}</p>
     <div class="daypick">${DAYS.map((d, i) => {
       const cur = w.days[i];
-      const label = cur === OUT ? 'Leftovers' : cur ? recipe(cur)?.name || '' : 'Free';
+      const label = cur === OUT ? 'Eating out' : cur ? recipe(cur)?.name || '' : w.left[i] ? 'Leftovers' : 'Free';
       return `<button class="day-chip${cur ? '' : ' free'}" data-day="${i}"><strong>${d.slice(0, 3)} ${fromKey(addDays(k, i)).getDate()}</strong><span>${esc(label)}</span></button>`;
     }).join('')}</div>`;
   modal('Which day?', body, {
@@ -621,9 +785,12 @@ function renderRecipes(root) {
   });
 }
 
-function openRecipe(id) {
+function openRecipe(id, from = null) {
   const r = recipe(id);
   if (!r) return;
+  let people = from ? peopleFor(week(from.weekKey).rows[from.i]) : S.household;
+  const base = r.servings || DEFAULT_PEOPLE;
+  const ingList = () => r.ingredients.map((i) => `<li><span>${esc(i.item)}</span><span class="muted">${esc(showQty(i.qty, { factor: people / base }))}</span></li>`).join('') || '<li class="muted">None yet.</li>';
   const parent = isParent();
   const hist = historyOf(id);
   const link = recipeLink(r);
@@ -632,14 +799,15 @@ function openRecipe(id) {
   const suggested = suggestionsFor(k).find((s) => s.recipe_id === id);
   const voted = suggested?.votes.some((v) => v.member_id === S.me.id);
   const body = `
-    <div class="meta mb">${srcTag(r)} <span class="tag">${esc(CATEGORIES[r.category] || '')}</span>${(r.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')} ${stars(ratingOf(id))}</div>
+    <div class="meta mb">${srcTag(r)} <span class="tag">${esc(CATEGORIES[r.category] || '')}</span>${nightsOf(r) > 1 ? `<span class="tag tag-nights">${nightsLabel(nightsOf(r))}</span>` : ''}${(r.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join('')} ${stars(ratingOf(id))}</div>
     ${link ? `<a class="btn btn-sm mb" href="${esc(link)}" target="_blank" rel="noopener noreferrer">${ICON.link} ${safeUrl(r.url) ? 'Open recipe' : `Search on ${esc(SOURCES[r.source].label)}`}</a>` : ''}
     ${r.notes ? `<p class="notes">${esc(r.notes)}</p>` : ''}
     ${parent ? `<h3>Plan it: week of ${fmtDate(k)}</h3>
     <div class="daypick compact">${DAYS.map((d, i) => `<button class="chip${w.days[i] === id ? ' on' : ''}" data-day="${i}" title="${w.days[i] && w.days[i] !== id ? 'Replaces ' + esc(w.days[i] === OUT ? 'leftovers' : recipe(w.days[i])?.name || '') : ''}">${d.slice(0, 3)}${w.days[i] && w.days[i] !== id ? ' •' : ''}</button>`).join('')}</div>`
     : `<button class="btn btn-primary mb" data-suggest ${voted ? 'disabled' : ''}>${ICON.idea} ${suggested ? (voted ? 'You voted for it this week' : 'Vote for it this week') : 'Suggest it for this week'}</button>`}
-    <h3>Ingredients</h3>
-    <ul class="ing">${r.ingredients.map((i) => `<li><span>${esc(i.item)}</span><span class="muted">${esc(i.qty)}</span></li>`).join('') || '<li class="muted">None yet.</li>'}</ul>
+    <div class="ing-head"><h3>Ingredients</h3>${unitsToggle(true)}</div>
+    <div class="opt-row"><div><strong>People</strong><div class="small muted">Written for ${base}${nightsOf(r) > 1 ? `, enough for ${nightsOf(r)} nights` : ''}</div></div>${stepper(people, 'People')}</div>
+    <ul class="ing" data-ing>${ingList()}</ul>
     <h3>Family ratings</h3>
     <ul class="hist">${hist.map((h) => `<li><span class="small">${fmtDate(h.date, { day: 'numeric', month: 'short', year: 'numeric' })}</span> ${who(h.member_id)} ${h.rating ? `<span class="stars">${'★'.repeat(h.rating)}</span>` : '<span class="muted small">cooked</span>'}
       ${h.note ? `<div class="small">${esc(h.note)}</div>` : ''}${parent || h.member_id === S.me.id ? `<button class="icon-btn sm" data-del-h="${h.id}" aria-label="Delete">${ICON.trash}</button>` : ''}</li>`).join('') || '<li class="muted">Not cooked yet.</li>'}</ul>`;
@@ -647,6 +815,19 @@ function openRecipe(id) {
     footer: `${parent ? `<button class="btn btn-ghost" data-edit>${ICON.edit} Edit</button>` : ''}<span class="grow"></span><button class="btn" data-rate>${ICON.star} Rate it</button>`,
     onMount(dlg, close) {
       dlg.addEventListener('click', (e) => {
+        const st = e.target.closest('[data-step]');
+        if (st) {
+          people = Math.min(30, Math.max(1, people + Number(st.dataset.step)));
+          $('[data-value]', dlg).textContent = people;
+          $('[data-ing]', dlg).innerHTML = ingList();
+        }
+        const u = e.target.closest('[data-u]');
+        if (u) {
+          setUnits(u.dataset.u);
+          dlg.querySelectorAll('[data-u]').forEach((b) => { b.classList.toggle('on', b === u); b.setAttribute('aria-pressed', b === u); });
+          $('[data-ing]', dlg).innerHTML = ingList();
+          pending = true;
+        }
         const day = e.target.closest('[data-day]');
         if (day) {
           const i = Number(day.dataset.day);
@@ -670,9 +851,9 @@ function openRecipe(id) {
 }
 
 function editRecipe(id) {
-  const r = id ? structuredClone(recipe(id)) : { id: uid(), name: '', source: 'nyt', url: '', category: 'pasta', tags: [], notes: '', ingredients: [] };
+  const r = id ? structuredClone(recipe(id)) : { id: uid(), name: '', source: 'nyt', url: '', category: 'pasta', tags: [], notes: '', servings: DEFAULT_PEOPLE, nights: 1, ingredients: [] };
   const ingRow = (i = { qty: '', item: '', aisle: 'P' }) => `<div class="ing-row">
-      <input placeholder="Qty" value="${esc(i.qty)}" data-f="qty" aria-label="Quantity">
+      <input placeholder="200 g" value="${esc(i.qty)}" data-f="qty" aria-label="Quantity">
       <input placeholder="Ingredient" value="${esc(i.item)}" data-f="item" aria-label="Ingredient">
       <select data-f="aisle" aria-label="Aisle">${Object.entries(AISLES).map(([c, l]) => `<option value="${c}" ${i.aisle === c ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <button type="button" class="icon-btn sm" data-rm aria-label="Remove">${ICON.x}</button></div>`;
@@ -682,14 +863,18 @@ function editRecipe(id) {
       <label class="field"><span>Source</span><select data-source>${Object.entries(SOURCES).map(([v, s]) => `<option value="${v}" ${r.source === v ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
       <label class="field"><span>Kind of dish</span><select data-cat>${Object.entries(CATEGORIES).map(([v, l]) => `<option value="${v}" ${r.category === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     </div>
+    <div class="grid2">
+      <label class="field"><span>Serves (people)</span><input type="number" data-servings min="1" max="30" inputmode="numeric" value="${r.servings || DEFAULT_PEOPLE}"></label>
+      <label class="field"><span>Lasts</span><select data-nights>${Array.from({ length: MAX_NIGHTS }, (_, n) => `<option value="${n + 1}" ${nightsOf(r) === n + 1 ? 'selected' : ''}>${nightsLabel(n + 1)}</option>`).join('')}</select></label>
+    </div>
     <label class="field"><span>Recipe link</span><input type="url" data-url value="${esc(r.url)}" placeholder="https://cooking.nytimes.com/recipes/…" inputmode="url" autocapitalize="off"></label>
     <label class="check mb"><input type="checkbox" data-weekend ${r.tags?.includes('weekend') ? 'checked' : ''}> Weekend dish (takes time)</label>
     <label class="field"><span>Notes</span><textarea rows="2" data-notes>${esc(r.notes)}</textarea></label>
-    <h3>Ingredients <span class="small muted">for the shopping list</span></h3>
+    <h3>Ingredients <span class="small muted">for the whole dish, metric or US</span></h3>
     <div data-ings>${r.ingredients.map(ingRow).join('')}</div>
     <button type="button" class="btn btn-sm" data-add-ing>${ICON.plus} Ingredient</button>
     <details class="mt"><summary class="small">Paste a list</summary>
-      <p class="small muted">One ingredient per line, e.g. “200 g lardons”.</p>
+      <p class="small muted">One ingredient per line, e.g. “200 g lardons” or “1 cup rice”.</p>
       <textarea rows="4" data-paste></textarea><button type="button" class="btn btn-sm mt" data-parse>Add lines</button></details>`;
   modal(id ? 'Edit recipe' : 'New recipe', body, {
     footer: `${id ? `<button class="btn btn-danger-ghost" data-delete>${ICON.trash} Delete</button>` : ''}<span class="grow"></span><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" data-save>Save</button>`,
@@ -701,9 +886,9 @@ function editRecipe(id) {
         if (e.target.closest('[data-parse]')) {
           const ta = $('[data-paste]', dlg);
           for (const line of ta.value.split('\n').map((l) => l.trim()).filter(Boolean)) {
-            const m = line.match(/^([\d.,/]+\s*(?:g|kg|ml|cl|l|tranches?|boîtes?|c\.?\s?à\s?s\.?|c\.?\s?à\s?c\.?)?)\s+(?:de\s+|d’|d')?(.+)$/i);
-            const item = cap(m ? m[2] : line);
-            box.insertAdjacentHTML('beforeend', ingRow({ qty: m ? m[1].trim() : '', item, aisle: guessAisle(item) }));
+            const { qty, item: raw } = splitIngredient(line);
+            const item = cap(raw || line);
+            box.insertAdjacentHTML('beforeend', ingRow({ qty, item, aisle: guessAisle(item) }));
           }
           ta.value = '';
         }
@@ -720,6 +905,8 @@ function editRecipe(id) {
             source: $('[data-source]', dlg).value,
             category: $('[data-cat]', dlg).value,
             notes: $('[data-notes]', dlg).value.trim(),
+            servings: Math.min(30, Math.max(1, Math.round(Number($('[data-servings]', dlg).value)) || DEFAULT_PEOPLE)),
+            nights: Number($('[data-nights]', dlg).value),
             ingredients: [...box.querySelectorAll('.ing-row')].map((row) => ({
               qty: $('[data-f=qty]', row).value.trim(), item: $('[data-f=item]', row).value.trim(), aisle: $('[data-f=aisle]', row).value,
             })).filter((i) => i.item),
@@ -739,12 +926,16 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function guessAisle(item) {
   const n = norm(item);
   const has = (words) => words.some((w) => n.includes(w));
-  if (has(['surgel', 'frites', 'petits pois', 'glace'])) return 'F';
-  if (has(['poulet', 'boeuf', 'porc', 'dinde', 'saucisse', 'steak', 'poisson', 'saumon', 'cabillaud', 'crevette', 'agneau', 'veau'])) return 'M';
-  if (has(['lait', 'creme', 'beurre', 'fromage', 'oeuf', 'œuf', 'yaourt', 'mozza', 'parmesan', 'gruyere', 'emmental', 'comte', 'cheddar', 'feta', 'lardon', 'jambon', 'pate a', 'pate feuill', 'pate bris', 'burrata', 'ricotta'])) return 'D';
-  if (has(['pain', 'baguette', 'bagel', 'brioche'])) return 'B';
-  if (has(['vin', 'biere', 'jus', 'couche', 'papier', 'lessive', 'savon', 'eau'])) return 'O';
-  if (has(['riz', 'pates', 'spaghetti', 'farine', 'sucre', 'huile', 'boite', 'conserve', 'sauce', 'epice', 'lentille', 'pois chiche', 'haricots rouges', 'tomates concass', 'passata', 'bouillon', 'thon', 'coco', 'cafe', 'the ', 'cereale', 'biscuit', 'chocolat', 'confiture'])) return 'S';
+  if (has(['frozen', 'fries', 'peas', 'ice cream', 'surgel', 'frites', 'petits pois', 'glace'])) return 'F';
+  if (has(['chicken', 'beef', 'pork', 'turkey', 'sausage', 'steak', 'fish', 'salmon', 'cod', 'shrimp', 'prawn', 'lamb', 'veal', 'mince', 'bacon',
+    'poulet', 'boeuf', 'porc', 'dinde', 'saucisse', 'poisson', 'saumon', 'cabillaud', 'crevette', 'agneau', 'veau'])) return 'M';
+  if (has(['milk', 'cream', 'butter', 'cheese', 'egg', 'yogurt', 'yoghurt', 'mozza', 'parmesan', 'gruyere', 'emmental', 'comte', 'cheddar', 'feta',
+    'lardon', 'ham', 'pastry', 'dough', 'burrata', 'ricotta', 'creme', 'lait', 'beurre', 'fromage', 'oeuf', 'œuf', 'yaourt', 'jambon', 'pate a', 'pate feuill', 'pate bris'])) return 'D';
+  if (has(['bread', 'baguette', 'bagel', 'brioche', 'bun', 'pain'])) return 'B';
+  if (has(['wine', 'beer', 'juice', 'water', 'diaper', 'nappies', 'paper', 'soap', 'detergent', 'vin', 'biere', 'jus', 'couche', 'papier', 'lessive', 'savon', 'eau'])) return 'O';
+  if (has(['rice', 'pasta', 'spaghetti', 'noodle', 'flour', 'sugar', 'oil', 'can', 'tin', 'sauce', 'spice', 'lentil', 'chickpea', 'bean', 'tomatoes',
+    'passata', 'stock', 'broth', 'tuna', 'coconut', 'coffee', 'tea', 'cereal', 'biscuit', 'cookie', 'chocolate', 'jam', 'honey', 'oat',
+    'riz', 'pates', 'farine', 'sucre', 'huile', 'boite', 'conserve', 'epice', 'lentille', 'pois chiche', 'haricots rouges', 'bouillon', 'thon', 'coco', 'cafe', 'the ', 'cereale', 'chocolat', 'confiture'])) return 'S';
   return 'P';
 }
 
@@ -754,11 +945,12 @@ function guessAisle(item) {
 function renderShop(root) {
   const k = ui.weekKey;
   const sh = shop(k);
-  const items = shoppingList(k);
+  const items = shoppingList(k, getUnits());
   const buy = items.filter((i) => !i.staple);
   const pantry = items.filter((i) => i.staple);
   const done = buy.filter((i) => sh.checked[i.key]).length;
-  const meals = week(k).days.filter((d) => d && d !== OUT).map(recipe).filter(Boolean);
+  const w = week(k);
+  const meals = w.days.map((d, i) => ({ r: d && d !== OUT && recipe(d), people: peopleFor(w.rows[i]) })).filter((m) => m.r);
 
   const row = (i) => `<li class="${sh.checked[i.key] ? 'got' : ''}">
       <label><input type="checkbox" data-key="${esc(i.key)}" ${sh.checked[i.key] ? 'checked' : ''}>
@@ -775,7 +967,8 @@ function renderShop(root) {
 
   root.innerHTML = `
     ${weekNav()}
-    ${meals.length ? `<p class="small muted">${meals.length} meal${meals.length > 1 ? 's' : ''}: ${meals.map((r) => esc(r.name)).join(' · ')}</p>` : ''}
+    ${meals.length ? `<p class="small muted">${meals.length} meal${meals.length > 1 ? 's' : ''} for ${S.household} people${meals.some((m) => m.people !== S.household) ? ' (some for more or fewer)' : ''}: ${meals.map((m) => `${esc(m.r.name)}${m.people !== S.household ? ` (${m.people})` : ''}`).join(' · ')}</p>` : ''}
+    <div class="btn-row mb">${unitsToggle(true)}</div>
     <div class="btn-row mb">
       <button class="btn" data-copy>${ICON.copy} Copy</button>
       ${navigator.share ? `<button class="btn" data-share>${ICON.share} Share</button>` : ''}
@@ -783,7 +976,7 @@ function renderShop(root) {
       <span class="grow"></span>${buy.length ? `<span class="small muted">${done}/${buy.length} in the basket</span>` : ''}
     </div>
     <form class="row mb" data-extra>
-      <input placeholder="Add something else (lait, café…)" data-extra-item aria-label="Extra item" enterkeyhint="done">
+      <input placeholder="Add something else (milk, coffee…)" data-extra-item aria-label="Extra item" enterkeyhint="done">
       <button class="btn" aria-label="Add">${ICON.plus}</button>
     </form>
     ${buy.length ? `<div class="aisles">${groups}</div>` : `<div class="empty-state">${chef({ mood: 'wow' })}<p>Nothing to buy yet. <a href="#week">Plan some meals</a> and their ingredients appear here.</p></div>`}
@@ -816,19 +1009,21 @@ function renderShop(root) {
       setStaples(was ? S.staples.filter((s) => norm(s) !== norm(item)) : [...S.staples, item]);
       toast(was ? `${item}: back on the list` : `${item}: moved to the pantry check`);
     }
+    const u = t.closest('[data-u]');
+    if (u) { setUnits(u.dataset.u); shell(); return; }
     const rm = t.closest('[data-rm-extra]');
     if (rm) { sh.extras = sh.extras.filter((x) => x.id !== rm.dataset.rmExtra); saveShop(k); }
     if (t.closest('[data-reset]')) { sh.checked = {}; saveShop(k); }
     if (t.closest('[data-copy]') || t.closest('[data-share]')) {
       const text = listText(k, buy.filter((i) => !sh.checked[i.key]));
-      if (t.closest('[data-share]')) { try { await navigator.share({ title: 'Courses', text }); } catch {} }
+      if (t.closest('[data-share]')) { try { await navigator.share({ title: 'Shopping list', text }); } catch {} }
       else { try { await navigator.clipboard.writeText(text); toast('List copied'); } catch { toast('Could not copy', { error: true }); } }
     }
   });
 }
 
 function listText(k, items) {
-  const lines = [`Courses, semaine du ${fromKey(k).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`];
+  const lines = [`Shopping list, week of ${fmtDate(k, { day: 'numeric', month: 'long' })}`];
   for (const [c, label] of Object.entries(AISLES)) {
     const list = items.filter((i) => i.aisle === c);
     if (!list.length) continue;
@@ -840,7 +1035,7 @@ function listText(k, items) {
 // =====================================================================
 // Family (parents): people, staples, backup
 // =====================================================================
-const WORDS = ['tigre', 'pomme', 'fusee', 'nuage', 'crepe', 'dragon', 'soleil', 'banane', 'pirate', 'licorne', 'robot', 'tomate', 'panda', 'cerise', 'volcan', 'baleine'];
+const WORDS = ['tiger', 'apple', 'rocket', 'cloud', 'pancake', 'dragon', 'sunny', 'banana', 'pirate', 'unicorn', 'robot', 'tomato', 'panda', 'cherry', 'volcano', 'whale'];
 const passphrase = () => {
   const r = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
   return `${WORDS[r(WORDS.length)]}-${WORDS[r(WORDS.length)]}-${10 + r(90)}`;
@@ -862,6 +1057,10 @@ function renderFamily(root) {
       </li>`).join('')}</ul>
     </section>
     <section class="panel">
+      <h2>Household</h2>
+      <div class="opt-row"><div><strong>We usually cook for</strong><div class="small muted">Recipes scale to this. Change it for one meal from its ⋯ menu.</div></div><div data-household>${stepper(S.household, 'People')}</div></div>
+    </section>
+    <section class="panel">
       <h2>Pantry staples</h2>
       <p class="small muted">Shown as a pantry check instead of on the shopping list. One per line.</p>
       <textarea rows="6" data-staples>${esc(S.staples.join('\n'))}</textarea>
@@ -877,6 +1076,8 @@ function renderFamily(root) {
   root.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('[data-add]')) addPersonSheet();
+    const st = t.closest('[data-household] [data-step]');
+    if (st) setHousehold(Math.min(30, Math.max(1, S.household + Number(st.dataset.step))));
     const pw = t.closest('[data-pw]');
     if (pw) passwordSheet(member(pw.dataset.pw));
     const rm = t.closest('[data-remove]');
@@ -1011,7 +1212,7 @@ async function boot() {
     await reload();
     await seedIfEmpty();
   } catch (e) {
-    screen(`<div class="login">${chef({ mood: 'wow' })}<h1>Oups !</h1><p class="muted">${esc(e.message)}</p><button class="btn" data-retry>Try again</button></div>`);
+    screen(`<div class="login">${chef({ mood: 'wow' })}<h1>Oops!</h1><p class="muted">${esc(e.message)}</p><button class="btn" data-retry>Try again</button></div>`);
     $('[data-retry]').onclick = () => location.reload();
     return;
   }
