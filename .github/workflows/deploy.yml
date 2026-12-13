@@ -59,7 +59,17 @@ jobs:
             --exclude 'node_modules' \
             --exclude '/apps/bootcamp-registration/' \
             --exclude '/meals/supabase/' \
+            --exclude '/hub/supabase/' \
+            --exclude '/hub/e2e/' \
+            --exclude '/hub/node_modules/' \
+            --exclude '/hub/*.md' \
+            --exclude '/hub/package.json' \
+            --exclude '/hub/package-lock.json' \
+            --exclude '/hub/eslint.config.js' \
+            --exclude '/hub/playwright.config.js' \
             ./ _site/
+          # The hub (an always-on iPad) polls this to know when to reload itself.
+          echo "$GITHUB_SHA" > _site/hub/version.txt
           # The portfolio is the site root, so it lands on top of the copy above.
           # It brings its own index.html and 404.html; GitHub Pages serves a 404
           # only from the root, so the portfolio's doubles as the site-wide one.

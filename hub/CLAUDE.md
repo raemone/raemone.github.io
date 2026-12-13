@@ -18,10 +18,10 @@ for a real-device check.
 
 ## Commands (keep these working)
 
-- Serve the client locally: `npx serve hub` (or any static server), then open `/hub/?mock` for mock data.
+- Serve the client locally: `cd hub && npm run serve` (serves the repo root on port 8765), then open http://localhost:8765/hub/?mock for mock data.
 - Lint: `cd hub && npm ci && npx eslint .`
 - Server tests: `cd hub/supabase/functions/hub && deno test` (fixtures only, no network)
-- E2E: `cd hub && npx playwright test` (WebKit, 1024×768, mock data, screenshots into `hub/e2e/screenshots/`)
+- E2E: `cd hub && npx playwright test` (WebKit, 1024×768, mock data, screenshots into `hub/e2e/screenshots/`). Where WebKit can't be downloaded, `HUB_E2E_BROWSER=chromium npx playwright test` runs the same tests in Chromium; CI (`hub.yml`) runs WebKit and uploads the screenshots.
 - Deploy the function: `cd hub && supabase functions deploy hub --no-verify-jwt --project-ref mamjhyelhyvauymohnbf`. Merges to `main` do this automatically via `hub-deploy.yml` once the `SUPABASE_ACCESS_TOKEN` secret exists.
 
 ## Conventions
