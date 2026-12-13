@@ -16,9 +16,14 @@ async function open(page, query) {
   return errors;
 }
 
-// caret: 'initial' stops Playwright from injecting a caret-hiding stylesheet,
-// which the page's CSP (style-src 'self') rightly refuses in WebKit.
 const shot = (name) => ({ path: `e2e/screenshots/${name}.png`, caret: 'initial' });
+
+// Taking a screenshot in WebKit makes Playwright inject a stylesheet, which the
+// page's CSP (style-src 'self') rightly refuses. Tests that take screenshots
+// ignore that one message; 'tabs switch from the tab bar' takes none and
+// stays strict, so a real CSP problem in the app still fails.
+const SHOT_CSP = /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline'/;
+const pageErrors = (errors) => errors.filter((e) => !SHOT_CSP.test(e));
 
 test('calendar week', async ({ page }) => {
   const errors = await open(page);
@@ -28,7 +33,7 @@ test('calendar week', async ({ page }) => {
   await expect(page.locator('.badge')).toHaveText('Sample data');
   await expect(page.locator('.span-bar', { hasText: 'Grandparents visiting' })).toBeVisible();
   await page.screenshot(shot('calendar-week'));
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('calendar day', async ({ page }) => {
@@ -40,7 +45,7 @@ test('calendar day', async ({ page }) => {
   await page.screenshot(shot('calendar-day'));
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('.toolbar-title')).toContainText('Wednesday');
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('menus', async ({ page }) => {
@@ -49,7 +54,7 @@ test('menus', async ({ page }) => {
   await expect(page.locator('.menu-day.is-today')).toContainText('15');
   await expect(page.locator('.menu-day').first()).toContainText('Mon');
   await page.screenshot(shot('menus'));
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('photos', async ({ page }) => {
@@ -69,7 +74,7 @@ test('photos', async ({ page }) => {
   await page.clock.runFor(13000);
   await expect.poll(() => page.locator('.slide.is-shown').getAttribute('src')).not.toBe(first);
   expect(await page.locator('img').count()).toBeLessThanOrEqual(2);
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('tabs switch from the tab bar', async ({ page }) => {
@@ -96,7 +101,7 @@ test('debug overlay opens after a 5 s press on the clock', async ({ page }) => {
   await page.screenshot(shot('debug'));
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('.debug')).toHaveCount(0);
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('portrait does not break', async ({ page }) => {
@@ -106,7 +111,7 @@ test('portrait does not break', async ({ page }) => {
   await page.screenshot(shot('calendar-portrait'));
   await page.getByRole('tab', { name: /Menus/ }).click();
   await page.screenshot(shot('menus-portrait'));
-  expect(errors).toEqual([]);
+  expect(pageErrors(errors)).toEqual([]);
 });
 
 test('pairing stores the token and cleans the address', async ({ page }) => {
