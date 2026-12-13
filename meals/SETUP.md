@@ -33,13 +33,13 @@ family of two parents and two kids.
    organization called **Home** on the Free plan.
 2. Ask Claude to finish the setup. Claude will:
    - create the `family-meals` project in Paris (eu-west-3);
-   - apply `supabase/migrations/0001_family_meals.sql`;
+   - apply the two files in `supabase/migrations/`, in order;
    - deploy `supabase/functions/family` with *Verify JWT* off (the function
      checks the caller itself);
    - put the project URL and publishable key in `js/config.js`.
 
    To do it by hand instead:
-   - Run the SQL file in the SQL editor.
+   - Run the files in `supabase/migrations/` in the SQL editor, in order.
    - Deploy the function with `supabase functions deploy family --no-verify-jwt`.
    - Copy *Project URL* and the *Publishable key* into `js/config.js`.
    - In `index.html`, narrow `connect-src` to your project's host.

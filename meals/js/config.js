@@ -3,8 +3,8 @@
 // row level security refuses everything unless a family member is signed in.
 // See meals/SETUP.md.
 export const CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_KEY: '',
+  SUPABASE_URL: 'https://mamjhyelhyvauymohnbf.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_QoA_uxbbGs-Q8JYK_9Yl-A_cNBEKQdj',
   // Kids sign in with their first name; this made-up domain turns it into the
   // account's email. Must match KID_DOMAIN in supabase/functions/family/index.ts.
   KID_DOMAIN: 'kids.meals.invalid',
