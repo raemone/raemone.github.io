@@ -29,7 +29,7 @@ class HttpError extends Error {
   }
 }
 
-const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const slug = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const kidLogin = (name: string) => `${slug(name)}@${KID_DOMAIN}`;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
