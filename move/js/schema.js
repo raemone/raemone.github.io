@@ -72,7 +72,7 @@ export const STATUSES = [
   { id: 'todo', label: 'To do' },
   { id: 'confirm', label: 'To confirm' },
   { id: 'doing', label: 'In progress' },
-  { id: 'blocked', label: 'Blocked' },
+  { id: 'blocked', label: 'Blocked / at risk' },
   { id: 'done', label: 'Done' },
 ];
 export const statusLabel = (id) => STATUSES.find((s) => s.id === id)?.label || 'To do';

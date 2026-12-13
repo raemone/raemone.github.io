@@ -58,6 +58,41 @@ export async function initAuth() {
 export const isSignedIn = () => !!auth && Date.now() < auth.exp - 60_000;
 export const hasGmail = () => !!auth?.scope?.includes(GMAIL_SCOPE);
 
+// Google's consent screen lets people untick each permission. The app can't
+// work without Sheets and Drive, so it checks for them after sign-in.
+const REQUIRED = {
+  'https://www.googleapis.com/auth/spreadsheets': 'Google Sheets',
+  'https://www.googleapis.com/auth/drive': 'Google Drive',
+};
+export const missingScopes = () => (auth ? Object.entries(REQUIRED).filter(([s]) => !auth.scope?.split(' ').includes(s)).map(([, n]) => n) : []);
+
+// Turns Google's error replies into something that says what to do.
+// e.kind: 'api_disabled' (with e.apiName and e.fixUrl) or 'scope'.
+function explainError(status, body) {
+  const msg = body?.message || `${status}`;
+  const details = body?.details || [];
+  const info = details.find((d) => d.reason) || {};
+  const legacy = body?.errors?.[0]?.reason || '';
+  const e = new Error(msg);
+  e.status = status;
+  if (info.reason === 'SERVICE_DISABLED' || legacy === 'accessNotConfigured' || /has not been used in project|it is disabled/i.test(msg)) {
+    const service = info.metadata?.service || /([a-z]+)\.googleapis\.com/.exec(msg)?.[0] || '';
+    const names = { 'sheets.googleapis.com': 'Google Sheets API', 'drive.googleapis.com': 'Google Drive API', 'gmail.googleapis.com': 'Gmail API' };
+    e.kind = 'api_disabled';
+    e.apiName = names[service] || 'a Google API';
+    e.fixUrl = info.metadata?.activationUrl || /https:\/\/console\.developers\.google\.com\/\S+?(?=\s|$)/.exec(msg)?.[0] || 'https://console.cloud.google.com/apis/library';
+    e.message = `The ${e.apiName} isn’t turned on in your Google Cloud project. Turn it on, wait a minute, then try again.`;
+  } else if (info.reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' || legacy === 'insufficientPermissions' || /insufficient authentication scopes/i.test(msg)) {
+    e.kind = 'scope';
+    e.message = 'Google didn’t give the app all the access it needs. Sign in again and tick every box on Google’s permission screen.';
+  } else if (status === 404) {
+    e.message = 'That file wasn’t found, or this Google account can’t open it.';
+  } else if (status === 403 && /permission/i.test(msg)) {
+    e.message = 'This Google account doesn’t have access to that file.';
+  }
+  return e;
+}
+
 // Must be called from a click/tap: it opens Google's pop-up.
 export function signIn({ consent = false } = {}) {
   return new Promise((resolve, reject) => {
@@ -95,13 +130,11 @@ async function gfetch(url, { method = 'GET', body, headers = {}, raw = false } =
       continue;
     }
     if (!res.ok) {
-      let msg = '';
+      let body = null;
       try {
-        msg = (await res.json()).error?.message;
+        body = (await res.json()).error;
       } catch {}
-      const e = new Error(msg || `${res.status} ${res.statusText}`);
-      e.status = res.status;
-      throw e;
+      throw explainError(res.status, body);
     }
     if (raw) return res;
     if (res.status === 204) return null;
@@ -238,9 +271,12 @@ export class GoogleBackend {
   }
 
   async readSpreadsheet(id) {
-    const meta = await gfetch(`${SHEETS}/${id}?fields=properties.title,sheets.properties.title`);
-    const titles = meta.sheets.map((s) => s.properties.title);
-    const ranges = titles.map((t) => `ranges=${encodeURIComponent(`${quoteSheet(t)}!A1:Z1000`)}`).join('&');
+    const meta = await gfetch(`${SHEETS}/${id}?fields=properties.title,sheets.properties(title,sheetType)`);
+    // Only grid tabs hold cells (a chart on its own tab has none). A range
+    // that is just the tab's name reads all of it, whatever its size.
+    const titles = meta.sheets.filter((s) => (s.properties.sheetType || 'GRID') === 'GRID').map((s) => s.properties.title);
+    if (!titles.length) return { title: meta.properties.title, tabs: [] };
+    const ranges = titles.map((t) => `ranges=${encodeURIComponent(quoteSheet(t))}`).join('&');
     const r = await gfetch(`${SHEETS}/${id}/values:batchGet?${ranges}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`);
     return { title: meta.properties.title, tabs: titles.map((t, i) => ({ title: t, values: r.valueRanges[i].values || [] })) };
   }
@@ -248,7 +284,7 @@ export class GoogleBackend {
   // ---- Reading and writing rows
   async loadAll() {
     const names = Object.keys(TABLES);
-    const ranges = names.map((n) => `${quoteSheet(TABLES[n].sheet)}!A1:ZZ`);
+    const ranges = names.map((n) => quoteSheet(TABLES[n].sheet));
     const r = await gfetch(
       `${SHEETS}/${this.sheetId}/values:batchGet?${ranges.map((x) => `ranges=${encodeURIComponent(x)}`).join('&')}&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=SERIAL_NUMBER`,
     );

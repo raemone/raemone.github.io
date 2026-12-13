@@ -4,7 +4,7 @@
 // lists dated items can become calendar events.
 import { S } from './store.js';
 import { esc, normDate, uid, fmtDateLong } from './util.js';
-import { options } from './ui.js';
+import { options, errorBox } from './ui.js';
 
 const SYN = {
   title: ['task', 'tasks', 'tâche', 'tache', 'title', 'titre', 'what happens', 'what', 'action', 'item', 'to do', 'todo', 'à faire', 'a faire'],
@@ -28,7 +28,7 @@ export function mapStatus(v) {
   if (!s) return 'todo';
   if (/not started|pas commencé|pas commence|^à faire|^a faire|^to ?do|^todo|^open|^new/.test(s)) return 'todo';
   if (/^(done|fait|faite|terminé|termine|complete|completed|closed|ok|yes|oui|✓|✔)/.test(s)) return 'done';
-  if (/block|bloqu|stuck|waiting on/.test(s)) return 'blocked';
+  if (/block|bloqu|stuck|waiting on|at risk|risk|à risque|a risque/.test(s)) return 'blocked';
   if (/confirm|to check|à vérifier|a verifier|tbc|to be confirmed/.test(s)) return 'confirm';
   if (/progress|en cours|ongoing|started|doing|wip/.test(s)) return 'doing';
   return 'todo';
@@ -199,11 +199,14 @@ export function mountImportPicker(host, { onMoveDate } = {}) {
       draw();
     } catch (e) {
       sheet = null;
-      host.querySelector('[data-preview]').innerHTML = `<p class="error small">${esc(e.message)}</p>`;
+      const box = host.querySelector('[data-preview]');
+      box.innerHTML = errorBox(e) + '<button type="button" class="btn btn-sm" data-retry>Try again</button>';
+      box.querySelector('[data-retry]').onclick = () => load(id);
     }
   };
 
-  S.backend
+  const list = () =>
+    S.backend
     .listSpreadsheets()
     .then((files) => {
       if (!files.length) {
@@ -217,7 +220,14 @@ export function mountImportPicker(host, { onMoveDate } = {}) {
       host.querySelector('[data-sheet]').onchange = (e) => load(e.target.value);
       load(guess.id);
     })
-    .catch((e) => (host.innerHTML = `<p class="error small">${esc(e.message)}</p>`));
+    .catch((e) => {
+      host.innerHTML = errorBox(e) + '<button type="button" class="btn btn-sm" data-retry>Try again</button>';
+      host.querySelector('[data-retry]').onclick = () => {
+        host.innerHTML = '<div class="spinner"></div>';
+        list();
+      };
+    });
+  list();
 
   return {
     result: () => (state?.built && state.built.tasks.length ? { ...state.built, sourceId: sheet.id, sourceName: sheet.title } : null),

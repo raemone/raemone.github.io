@@ -121,12 +121,24 @@ The app only reads Gmail. It never sends, deletes or changes emails.
 - **Date types.** Tasks keep a date type: Target, Fixed, Tentative or To set.
   When you move a task, the app offers to move the tasks that wait on it, but
   never moves a **Fixed** date (an exam, a tax deadline).
-- **Statuses.** To do, To confirm, In progress, Blocked, Done. When you import,
-  statuses such as "Not started", "To confirm", "In progress" and "Done" are
-  mapped automatically.
+- **Statuses.** To do, To confirm, In progress, Blocked / at risk, Done. When
+  you import, statuses such as "Not started", "To confirm", "In progress",
+  "At risk" and "Done" are mapped automatically.
 - **Deleting documents.** Deleting a document you added also moves the file to
   the Drive trash. A document someone else added is only removed from the app;
   the file stays in Drive.
+
+## If something fails
+
+- **"The Google Sheets API isn't turned on"** (or Drive, or Gmail): the API is
+  off in your Google Cloud project. Tap the button in the message, click
+  **Enable**, wait a minute, then tap **Try again**.
+- **"Google didn't give the app all the access it needs"**: on Google's
+  permission screen, each permission has its own checkbox. Tap **Grant access
+  again** and tick every box.
+- **"Access blocked" or "origin_mismatch" when signing in**: check that
+  `https://raemone.github.io` is under **Authorized JavaScript origins** in your
+  OAuth client, and that the account is listed under **Test users**.
 
 ## Running it locally
 
