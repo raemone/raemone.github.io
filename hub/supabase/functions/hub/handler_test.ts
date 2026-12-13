@@ -1,5 +1,5 @@
 import { assertEquals, assertMatch } from '@std/assert';
-import { type Env, handle, routeOf, sameText } from './index.ts';
+import { type Env, handle, routeOf, sameText } from './handler.ts';
 
 const TOKEN = 'test-token-0123456789abcdefghijklmnopqrstuvwxyz';
 const CONFIG = JSON.stringify({ tz: 'Europe/Paris', locale: 'en-GB', extraIcs: [{ url: 'https://example.invalid/x.ics', label: 'School' }] });

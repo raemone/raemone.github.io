@@ -52,7 +52,7 @@ jobs:
           deno-version: v2.x
       - name: Type-check
         working-directory: hub/supabase/functions/hub
-        run: deno check index.ts
+        run: deno check index.ts handler.ts
       - name: Test (fixtures only, no network)
         working-directory: hub/supabase/functions/hub
         run: deno test
