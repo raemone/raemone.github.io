@@ -10,6 +10,7 @@ bilingual portfolio, standalone demo pages, and sample applications.
 | `whois/` | Astro portfolio published at the site root. See the [portfolio README](whois/README.md) for content editing and development. |
 | `move/` | Private family planner for moving back to France: a static app on Google Sheets, Drive and Gmail. See its [setup guide](move/SETUP.md). |
 | `meals/` | Family dinner planner with a cartoon chef: plan the week, rate recipes, get a shopping list by aisle, and let the kids suggest and vote on dishes. Family-only sign-in, with the data in Supabase; see [`meals/SETUP.md`](meals/SETUP.md). Try it with `?demo`. |
+| `hub/` | Family screen for an old iPad on the fridge: the week's calendar from iCloud, the week's dinners from `meals/`, and a photo slideshow. Planned; see the [plan](hub/PLAN.md). |
 | `demos.html` | Index of selected standalone chatbot demos. |
 | `WebReactSSO/` | React and TypeScript WebChat integration sample. See its [setup guide](WebReactSSO/README.md). |
 | `WebChatCodeSample/` | Standalone WebChat sample page. |
