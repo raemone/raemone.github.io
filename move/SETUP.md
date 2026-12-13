@@ -150,6 +150,13 @@ The app only reads Gmail. It never sends, deletes or changes emails.
 - **"Access blocked" or "origin_mismatch" when signing in**: check that
   `https://raemone.github.io` is under **Authorized JavaScript origins** in your
   OAuth client, and that the account is listed under **Test users**.
+- **"Error 400: redirect_uri_mismatch"** (in French: *Erreur 400 :
+  redirect_uri_mismatch*): the app's address is missing from **Authorized
+  redirect URIs** in the OAuth client. Add `https://raemone.github.io/move/`
+  exactly, final slash included, and save; Google can take a few minutes to
+  apply it. Meanwhile, go back to the app: it switches to signing in through a
+  Google window for a day, and **Trouble signing in? Use a Google window** on
+  the Sign in screen does the same at any time.
 
 ## Running it locally
 
