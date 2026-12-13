@@ -17,6 +17,10 @@ export class DemoBackend {
     return { email: 'demo@example.com', name: 'Demo user', picture: '' };
   }
 
+  async plannerInfo(id) {
+    return { id, ready: true };
+  }
+
   async findPlanners() {
     return this.db ? [{ id: 'demo', name: 'Demo planner' }] : [];
   }

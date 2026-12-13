@@ -140,7 +140,9 @@ function importIntoPlanner() {
     body: '<div data-picker></div>',
     footer: '<span class="spacer"></span><button type="button" class="btn" data-cancel>Cancel</button><button type="button" class="btn btn-primary" data-go>Import</button>',
   });
-  const picker = mountImportPicker(m.$('[data-picker]'));
+  // The plan may be another tab of the planner's own file: offer it first.
+  const own = S.backend.kind === 'google' ? { id: S.backend.sheetId, title: S.backend.title } : null;
+  const picker = mountImportPicker(m.$('[data-picker]'), { include: own });
   m.$('[data-cancel]').onclick = () => m.close();
   m.$('[data-go]').onclick = async () => {
     const r = picker.result();

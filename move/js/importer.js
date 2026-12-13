@@ -2,6 +2,7 @@
 // into the planner. Nothing about the sheet is hard-coded: the header row is
 // found by its column names, in English or French, and every other tab that
 // lists dated items can become calendar events.
+import { TABLES } from './schema.js';
 import { S } from './store.js';
 import { esc, normDate, uid, fmtDateLong } from './util.js';
 import { options, errorBox } from './ui.js';
@@ -81,8 +82,11 @@ function findMoveDate(sheet, tasks) {
   return t ? { date: t.end || t.start, from: `task “${t.title}”` } : null;
 }
 
+// The app's own tabs (when the planner and the plan share one spreadsheet).
+const isAppTab = (tab) => Object.values(TABLES).some((t) => t.sheet === tab.title) && ['id', 'key'].includes(String(tab.values[0]?.[0] ?? '').trim());
+
 export function analyse(sheet) {
-  const tables = sheet.tabs.flatMap(tablesIn);
+  const tables = sheet.tabs.filter((t) => !isAppTab(t)).flatMap(tablesIn);
   // The task list: the biggest table, preferring ones with phase/owner/status.
   const score = (t) => t.rows.length + (t.map.phase !== undefined) * 50 + (t.map.status !== undefined) * 20 + (t.map.owner !== undefined) * 10;
   const ranked = [...tables].sort((a, b) => score(b) - score(a));
@@ -133,7 +137,7 @@ export function buildImport(sheet, main, eventTables, who) {
 
 // ---- Picker UI, used when creating the planner and from Settings.
 // Returns { result() } giving the import, or null if nothing is selected.
-export function mountImportPicker(host, { onMoveDate } = {}) {
+export function mountImportPicker(host, { onMoveDate, include } = {}) {
   let sheet = null;
   let state = null;
   host.innerHTML = '<div class="spinner"></div>';
@@ -175,7 +179,11 @@ export function mountImportPicker(host, { onMoveDate } = {}) {
           )
           .join('<br>')}
         ${built.move && onMoveDate ? `<p class="small">Move day set to <b>${esc(fmtDateLong(built.move.date))}</b> (from ${esc(built.move.from)}).</p>` : ''}
-        <p class="small muted">Your sheet is only read, never changed. The planner gets its own copy, which you then edit in the app.</p>
+        <p class="small muted">${
+          include && sheet.id === include.id
+            ? `The “${esc(main.tab)}” tab is only read, never changed. The planner’s Tasks tab gets a copy, which you then edit in the app.`
+            : 'Your sheet is only read, never changed. The planner gets its own copy, which you then edit in the app.'
+        }</p>
       </div>`;
     host.querySelector('[data-main]')?.addEventListener('change', (e) => {
       state.mainIdx = Number(e.target.value);
@@ -209,11 +217,14 @@ export function mountImportPicker(host, { onMoveDate } = {}) {
     S.backend
     .listSpreadsheets()
     .then((files) => {
+      // `include`: a spreadsheet to offer first (the planner's own file, when
+      // its plan lives in another tab of it).
+      if (include) files = [{ id: include.id, name: `${include.title || 'This spreadsheet'} (this file)` }, ...files.filter((f) => f.id !== include.id)];
       if (!files.length) {
         host.innerHTML = '<p class="muted small">No spreadsheets found in your Drive.</p>';
         return;
       }
-      const guess = files.find((f) => /plan|retro|move|france|déménag|demenag|checklist/i.test(f.name)) || files[0];
+      const guess = (include && files[0]) || files.find((f) => /plan|retro|move|france|déménag|demenag|checklist/i.test(f.name)) || files[0];
       host.innerHTML = `
         <label class="field"><span>Your planning sheet</span><select data-sheet>${options(files.map((f) => ({ id: f.id, label: f.name })), guess.id)}</select></label>
         <div data-preview></div>`;
