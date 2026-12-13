@@ -4,19 +4,24 @@
 //
 //   GET  /hub/health    anyone      { ok, version }
 //   GET  /hub/config    kiosk       display settings from HUB_CONFIG (no calendar names, no links)
+//   GET  /hub/calendar  kiosk       ?start=YYYY-MM-DD&end=YYYY-MM-DD (end exclusive): events from
+//                                   iCloud (CalDAV) and HUB_CONFIG.extraIcs, in the family's zone
 //   POST /hub/log       kiosk       a client error, written to the function's logs
 //
-// Coming in later milestones: /calendar (M1), /photos (M2), /menus (M3).
+// Coming in later milestones: /photos (M2), /menus (M3).
 //
 // Every route but /health needs `Authorization: Bearer <HUB_KIOSK_TOKEN>`.
 // Deployed with --no-verify-jwt: the token check here replaces Supabase's.
 // index.ts is the entry point; this file is the logic, so tests can import it
 // without starting a server.
 //
-// Secrets (Supabase → Edge Functions → Secrets): HUB_KIOSK_TOKEN, HUB_CONFIG.
+// Secrets (Supabase → Edge Functions → Secrets): HUB_KIOSK_TOKEN, HUB_CONFIG,
+// ICLOUD_APPLE_ID, ICLOUD_APP_PASSWORD.
+import { CalDavError, type Fetch } from './caldav.ts';
+import { calendarRoute, parseRange, RangeError400 } from './calendar.ts';
 import { ConfigError, parseConfig, publicConfig } from './config.ts';
 
-export const VERSION = 'm0';
+export const VERSION = 'm1';
 
 const SITE = 'https://raemone.github.io';
 // Local static servers for development (hub/e2e/serve.mjs uses port 8765).
@@ -95,8 +100,9 @@ async function readLog(req: Request) {
   };
 }
 
-async function route(req: Request, env: Env): Promise<unknown> {
-  const name = routeOf(new URL(req.url).pathname);
+async function route(req: Request, env: Env, fetchFn: Fetch): Promise<unknown> {
+  const url = new URL(req.url);
+  const name = routeOf(url.pathname);
   if (name === null) throw new HttpError(404, 'Not found');
 
   if (name === '' || name === 'health') {
@@ -110,6 +116,30 @@ async function route(req: Request, env: Env): Promise<unknown> {
     case 'config':
       if (req.method !== 'GET') throw new HttpError(405, 'GET only');
       return publicConfig(loadConfig(env));
+    case 'calendar': {
+      if (req.method !== 'GET') throw new HttpError(405, 'GET only');
+      const cfg = loadConfig(env);
+      let range;
+      try {
+        range = parseRange(url.searchParams);
+      } catch (e) {
+        if (e instanceof RangeError400) throw new HttpError(400, e.message);
+        throw e;
+      }
+      const appleId = (env('ICLOUD_APPLE_ID') ?? '').trim();
+      const password = (env('ICLOUD_APP_PASSWORD') ?? '').trim();
+      const creds = appleId && password ? { appleId, password } : null;
+      if (!creds && !cfg.extraIcs.length) {
+        throw new HttpError(503, 'ICLOUD_APPLE_ID and ICLOUD_APP_PASSWORD are not set');
+      }
+      try {
+        return await calendarRoute(range, cfg, creds, fetchFn);
+      } catch (e) {
+        if (e instanceof CalDavError) throw new HttpError(e.status, e.message);
+        console.error('[hub calendar]', e);
+        throw new HttpError(502, 'Couldn’t read the calendars right now');
+      }
+    }
     case 'log': {
       if (req.method !== 'POST') throw new HttpError(405, 'POST only');
       const entry = await readLog(req);
@@ -121,7 +151,7 @@ async function route(req: Request, env: Env): Promise<unknown> {
   }
 }
 
-export async function handle(req: Request, env: Env): Promise<Response> {
+export async function handle(req: Request, env: Env, fetchFn: Fetch = fetch): Promise<Response> {
   const headers: Record<string, string> = {
     ...corsHeaders(req.headers.get('origin') ?? ''),
     'Content-Type': 'application/json',
@@ -129,7 +159,7 @@ export async function handle(req: Request, env: Env): Promise<Response> {
   };
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   try {
-    const result = await route(req, env);
+    const result = await route(req, env, fetchFn);
     if (result === null) return new Response(null, { status: 204, headers });
     return new Response(JSON.stringify(result), { headers });
   } catch (e) {
