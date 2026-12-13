@@ -1,13 +1,13 @@
 // Boot, sign-in, choosing or creating the planner, and the app shell.
 import { CONFIG, isConfigured } from './config.js';
 import { S, onChange, reload, setErrorHandler } from './store.js';
-import { GoogleBackend, AuthRequired, initAuth, isSignedIn, signIn, signOut } from './google.js';
+import { GoogleBackend, AuthRequired, initAuth, isSignedIn, signIn, signOut, missingScopes } from './google.js';
 import { DemoBackend, demoSeed, demoSettings } from './demo.js';
 import { buildSeed } from './seed.js';
 import { mountImportPicker } from './importer.js';
 import { SETTING_DEFAULTS } from './schema.js';
 import { esc, addDays, today, diffDays, firstName } from './util.js';
-import { ICONS, toast, formValues } from './ui.js';
+import { ICONS, toast, formValues, errorBox } from './ui.js';
 import * as home from './views/home.js';
 import * as tasks from './views/tasks.js';
 import * as calendar from './views/calendar.js';
@@ -43,7 +43,38 @@ function screen(html) {
 function showError(e) {
   if (e instanceof AuthRequired) return showReconnect();
   console.error(e);
-  toast(e?.message || 'Something went wrong.', { error: true });
+  if (!e?.kind) return toast(e?.message || 'Something went wrong.', { error: true });
+  // Errors with a known fix get a banner with the fix as a button.
+  document.querySelector('.error-banner')?.remove();
+  {
+    const bar = document.createElement('div');
+    bar.className = 'reconnect error-banner';
+    bar.innerHTML = `${errorBox(e)}<button class="icon-btn" aria-label="Dismiss">${ICONS.x}</button>`;
+    bar.querySelector('.icon-btn').onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  }
+}
+
+// "Grant access again": ask Google for every permission, then start over.
+document.addEventListener('click', async (ev) => {
+  if (!ev.target.closest('[data-regrant]')) return;
+  try {
+    await signIn({ consent: true });
+    location.reload();
+  } catch (e) {
+    toast(e.message, { error: true });
+  }
+});
+
+function missingAccessScreen(names) {
+  screen(`
+    <h1>One more step</h1>
+    <p>Google didn’t give the app access to <b>${esc(names.join(' and '))}</b>. On Google’s permission screen, each permission has its own checkbox: tick them all, including Gmail if you want the Mail tab.</p>
+    <div class="btn-col">
+      <button class="btn btn-primary btn-lg" data-regrant>Grant access again</button>
+      <button class="btn btn-ghost" data-out>Sign out</button>
+    </div>`);
+  root.querySelector('[data-out]').onclick = doSignOut;
 }
 setErrorHandler(showError);
 window.addEventListener('unhandledrejection', (ev) => {
@@ -111,7 +142,7 @@ async function chooseScreen() {
     found = await S.backend.findPlanners();
   } catch (e) {
     if (e instanceof AuthRequired) return signInScreen();
-    toast(e.message, { error: true });
+    showError(e);
   }
   if (found.length === 1 && !chooseScreen.forced) return openPlanner(found[0].id);
   screen(`
@@ -317,6 +348,8 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------------------------------------------------------------- Flow
 async function afterSignIn() {
+  const missing = missingScopes();
+  if (missing.length) return missingAccessScreen(missing);
   S.user = await S.backend.getUser();
   if (S.backend.sheetId) return openPlanner(S.backend.sheetId);
   return chooseScreen();

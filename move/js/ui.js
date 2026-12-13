@@ -118,3 +118,15 @@ export function fileIcon(mime = '') {
 export function empty(text, action = '') {
   return `<div class="empty"><p>${esc(text)}</p>${action}</div>`;
 }
+
+// An error box with the fix: a link to turn on an API, or a button to sign in
+// again with all permissions (handled by app.js through [data-regrant]).
+export function errorBox(e) {
+  const action =
+    e?.kind === 'api_disabled'
+      ? `<a class="btn btn-sm btn-primary" href="${esc(e.fixUrl)}" target="_blank" rel="noopener">Turn on the ${esc(e.apiName)}</a>`
+      : e?.kind === 'scope'
+        ? '<button type="button" class="btn btn-sm btn-primary" data-regrant>Grant access again</button>'
+        : '';
+  return `<div class="error-box"><p>${esc(e?.message || 'Something went wrong.')}</p>${action}</div>`;
+}
