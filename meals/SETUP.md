@@ -47,8 +47,10 @@ family of two parents and two kids.
 ## 2. Settings only you should enter
 
 1. **Setup code.** Go to *Edge Functions → Secrets* and add
-   `FAMILY_SETUP_CODE` with a long phrase only you know. It's needed once, to
-   create the first parent. Don't paste it into a chat.
+   `FAMILY_SETUP_CODE` with a long phrase only you know (four or more random
+   words). It creates the first parent, and it's also what lets you reset the
+   family if no parent can sign in. Keep a copy somewhere safe, such as the
+   Passwords app. Don't paste it into a chat.
 2. **Turn off sign-ups.** Go to *Authentication → Sign In / Providers* and
    turn off **Allow new users to sign up**. The trigger already blocks
    strangers, and this adds a second lock. Parents can still add people from
@@ -61,7 +63,11 @@ family of two parents and two kids.
 2. Enter the setup code, your first name, your email and a password of at
    least 8 characters. This only works while the family is empty.
 3. Once you're in, the 47 starter recipes load. You can delete the
-   `FAMILY_SETUP_CODE` secret now.
+   `FAMILY_SETUP_CODE` secret now if you like: nobody can reset the family
+   while it's gone, and you add it back the day you need a reset.
+
+Tap **Show** next to a password box to see what's in it. If the iPhone fills
+in a strong password for you, it's saved in the Passwords app.
 
 ## 4. Add the family
 
@@ -76,9 +82,17 @@ password, which you can keep or change.
 The Family tab is also where you set how many people you usually cook for
 (4 to start with). Recipes and the shopping list scale to it.
 
-Use **Password** on anyone's row to set a new password. If both parents are
-locked out, reset a password in the Supabase dashboard under
-*Authentication → Users*.
+Use **Password** on anyone's row to set a new password. Changing your own
+password signs you out on your other devices; this one stays signed in.
+
+## If no parent can sign in
+
+On the sign-in screen, tap **Locked out? Reset the family** and enter the setup
+code (add `FAMILY_SETUP_CODE` back in Supabase first if you deleted it). Every
+account is removed. Recipes, ratings, plans and the shopping list stay; ideas
+and votes are cleared. You then set up the family again and add everyone back
+from the Family tab. A signed-in parent can do the same from **Family → Start
+over**.
 
 ## 5. Put it on the iPhone and iPad
 

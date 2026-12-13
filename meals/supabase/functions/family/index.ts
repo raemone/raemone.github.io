@@ -7,10 +7,12 @@
 //   add           parents           add a parent (email) or a kid (first name)
 //   set_password  parents, or self  change a password
 //   remove        parents           remove someone (not yourself)
+//   reset         anyone + code     remove every account, for when no parent
+//                                   can sign in; then `setup` works again
 //
-// Secrets: FAMILY_SETUP_CODE (set in the Supabase dashboard; only needed for
-// the first sign-in). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided
-// by Supabase.
+// Secrets: FAMILY_SETUP_CODE (set in the Supabase dashboard; needed for the
+// first sign-in and for a reset). SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY
+// are provided by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const ALLOWED_ORIGINS = new Set(['https://raemone.github.io', 'http://localhost:8765']);
@@ -52,6 +54,12 @@ function sameText(a: string, b: string) {
   let diff = x.length ^ y.length;
   for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
   return diff === 0;
+}
+
+function checkSetupCode(code: unknown) {
+  const secret = Deno.env.get('FAMILY_SETUP_CODE');
+  if (!secret) throw new HttpError(503, 'The setup code isn’t in Supabase. Add FAMILY_SETUP_CODE under Edge Functions → Secrets, then try again.');
+  if (typeof code !== 'string' || !sameText(code.trim(), secret.trim())) throw new HttpError(403, 'That setup code is not right');
 }
 
 async function memberCount() {
@@ -102,9 +110,7 @@ async function handle(req: Request, body: Record<string, unknown>) {
       return { setup_needed: (await memberCount()) === 0 };
 
     case 'setup': {
-      const secret = Deno.env.get('FAMILY_SETUP_CODE');
-      if (!secret) throw new HttpError(503, 'The setup code has not been set in Supabase yet');
-      if (typeof body.code !== 'string' || !sameText(body.code.trim(), secret.trim())) throw new HttpError(403, 'That setup code is not right');
+      checkSetupCode(body.code);
       if ((await memberCount()) > 0) throw new HttpError(409, 'The family is already set up: sign in instead');
       const email = text(body.email, 'email', 200).toLowerCase();
       if (!EMAIL.test(email)) throw new HttpError(400, 'Please check the email');
@@ -149,6 +155,24 @@ async function handle(req: Request, body: Record<string, unknown>) {
       }
       await admin.from('members').delete().eq('id', id);
       return { ok: true };
+    }
+
+    case 'reset': {
+      checkSetupCode(body.code);
+      // Every account goes. Recipes, the plan, the shopping list, settings and
+      // ratings stay (ratings lose their author's name); ideas and votes go
+      // with the people who made them.
+      const { data: people, error } = await admin.from('members').select('id, user_id');
+      if (error) throw error;
+      for (const p of people ?? []) {
+        if (p.user_id) {
+          const { error: authError } = await admin.auth.admin.deleteUser(p.user_id);
+          if (authError && authError.status !== 404) throw new HttpError(400, authError.message);
+        }
+        const { error: rowError } = await admin.from('members').delete().eq('id', p.id);
+        if (rowError) throw rowError;
+      }
+      return { ok: true, removed: people?.length ?? 0 };
     }
 
     default:

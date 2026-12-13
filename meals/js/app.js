@@ -129,6 +129,20 @@ function screen(html) {
   $('#app').innerHTML = `<div class="screen">${html}</div>`;
 }
 
+// A password box with a Show button, so you can check what you (or the
+// phone's password suggestion) actually put in it.
+const pwInput = (attrs) => `<span class="pw"><input type="password" ${attrs} autocapitalize="off" spellcheck="false"><button type="button" class="pw-show" data-show-pw aria-pressed="false">Show</button></span>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-show-pw]');
+  if (!b) return;
+  e.preventDefault();
+  const input = b.parentElement.querySelector('input');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  b.textContent = show ? 'Hide' : 'Show';
+  b.setAttribute('aria-pressed', String(show));
+});
+
 function notConfigured() {
   screen(`<div class="login">
     ${chef({ wave: true, mood: 'wow' })}
@@ -150,10 +164,11 @@ function loginScreen({ kid = false, error = '' } = {}) {
     </div>
     <label class="field"><span>${kid ? 'Your first name' : 'Email'}</span>
       <input name="login" ${kid ? 'autocomplete="username" autocapitalize="words"' : 'type="email" autocomplete="username" inputmode="email" autocapitalize="off"'} required></label>
-    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+    <label class="field"><span>Password</span>${pwInput('name="password" autocomplete="current-password" required')}</label>
     <p class="error" data-error role="alert">${esc(error)}</p>
     <button class="btn btn-primary btn-lg">Sign in</button>
     <button type="button" class="linkbtn small" data-setup hidden>First time here? Set up the family</button>
+    <button type="button" class="linkbtn small" data-reset hidden>Locked out? Reset the family</button>
     <p class="small muted lock">${ICON.lock} Only our family can sign in.</p>
   </form>`);
   const form = $('[data-login]');
@@ -176,19 +191,22 @@ function loginScreen({ kid = false, error = '' } = {}) {
       $('[data-error]').textContent = err.message;
     }
   };
-  backend.status().then((s) => { if (s.setup_needed) $('[data-setup]')?.removeAttribute('hidden'); }).catch(() => {});
-  $('[data-setup]').onclick = setupScreen;
+  const show = (sel) => $(sel)?.removeAttribute('hidden');
+  backend.status().then((s) => show(s.setup_needed ? '[data-setup]' : '[data-reset]')).catch(() => show('[data-reset]'));
+  $('[data-setup]').onclick = () => setupScreen();
+  $('[data-reset]').onclick = resetScreen;
 }
 
-function setupScreen() {
+function setupScreen({ code = '', done = false } = {}) {
   screen(`<form class="login" data-setup-form novalidate>
     ${chef({ mood: 'wow' })}
     <h1>Set up the family</h1>
-    <p class="muted small">You’ll be the first parent. Then you add the rest of the family from the Family tab.</p>
-    <label class="field"><span>Setup code (the one you saved in Supabase)</span><input name="code" type="password" autocomplete="off" required></label>
+    <p class="muted small">${done ? 'Everyone’s sign-in was removed. ' : ''}You’ll be the first parent. Then you add the rest of the family from the Family tab.</p>
+    <label class="field"><span>Setup code (the one you saved in Supabase)</span>${pwInput(`name="code" autocomplete="off" required value="${esc(code)}"`)}</label>
     <label class="field"><span>Your first name</span><input name="name" autocomplete="given-name" required maxlength="40"></label>
     <label class="field"><span>Your email</span><input name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" required></label>
-    <label class="field"><span>Choose a password (8+ characters)</span><input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="field"><span>Choose a password (8+ characters)</span>${pwInput('name="password" autocomplete="new-password" minlength="8" required')}</label>
+    <p class="small muted">Tap Show to check it before you go on. If your phone suggests a strong password, it’s saved in its Passwords app.</p>
     <p class="error" data-error role="alert"></p>
     <button class="btn btn-primary btn-lg">Create the family</button>
     <button type="button" class="linkbtn small" data-back>Back to sign-in</button>
@@ -205,6 +223,45 @@ function setupScreen() {
       await boot();
     } catch (err) {
       $('[data-error]').textContent = err.message;
+    }
+  };
+}
+
+// For when no parent can sign in: removes every account (setup code needed),
+// then the family is set up again. Recipes, ratings and plans stay.
+function resetScreen() {
+  stopPolling();
+  screen(`<form class="login" data-reset-form novalidate>
+    ${chef({ mood: 'wow' })}
+    <h1>Reset the family</h1>
+    <p class="muted small">For when no parent can sign in. Everyone’s sign-in is removed, then you set up the family again and add everyone back from the Family tab.</p>
+    <p class="muted small">Recipes, ratings, plans and the shopping list stay. Ideas and votes are cleared.</p>
+    <label class="field"><span>Setup code (the one you saved in Supabase)</span>${pwInput('name="code" autocomplete="off" required')}</label>
+    <label class="check small"><input type="checkbox" name="sure"> Yes, remove everyone’s sign-in</label>
+    <p class="error" data-error role="alert"></p>
+    <button class="btn btn-danger btn-lg">Reset the family</button>
+    <button type="button" class="linkbtn small" data-back>Back</button>
+  </form>`);
+  const form = $('[data-reset-form]');
+  const err = (m) => ($('[data-error]').textContent = m);
+  $('[data-back]').onclick = () => boot();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const code = form.code.value;
+    if (!code.trim()) return err('Enter the setup code.');
+    if (!form.sure.checked) return err('Tick the box to confirm.');
+    const btn = form.querySelector('.btn-danger');
+    btn.disabled = true;
+    btn.textContent = 'Resetting…';
+    try {
+      await backend.family('reset', { code });
+      await backend.signOut().catch(() => {});
+      S.me = null;
+      setupScreen({ code, done: true });
+    } catch (e2) {
+      btn.disabled = false;
+      btn.textContent = 'Reset the family';
+      err(e2.message);
     }
   };
 }
@@ -275,7 +332,7 @@ function meSheet() {
     <h3>Units on this device</h3>
     ${unitsToggle()}
     ${backend.demo ? '' : `<h3>Change my password</h3>
-    <form class="row" data-pw><input type="password" name="pw" autocomplete="new-password" placeholder="New password (8+ characters)" minlength="8"><button class="btn">Save</button></form>`}`;
+    <form class="row" data-pw>${pwInput('name="pw" autocomplete="new-password" placeholder="New password (8+ characters)" minlength="8"')}<button class="btn">Save</button></form>`}`;
   modal('Me', body, {
     footer: `${backend.demo ? '<button class="btn btn-ghost" data-reset-demo>Reset demo</button>' : ''}<span class="grow"></span><button class="btn" data-signout>${backend.demo ? 'Switch person' : 'Sign out'}</button>`,
     onMount(dlg, close) {
@@ -303,7 +360,7 @@ function meSheet() {
         e.preventDefault();
         const pw = e.target.pw.value;
         if (pw.length < 8) return toast('Passwords need at least 8 characters', { error: true });
-        try { await backend.family('set_password', { member_id: S.me.id, password: pw }); e.target.reset(); toast('Password changed'); } catch (err) { toast(err.message, { error: true }); }
+        try { await changePassword(S.me, pw); e.target.reset(); toast('Password changed'); } catch (err) { toast(err.message, { error: true }); }
       });
     },
   });
@@ -1071,11 +1128,17 @@ function renderFamily(root) {
       <p class="small muted">${S.recipes.length} recipes and ${S.cooks.length} ratings. Download a copy now and then. Restoring adds a backup’s recipes, ratings and plans back in.</p>
       <div class="btn-row"><button class="btn" data-export>Download backup</button><label class="btn">Restore from file<input type="file" accept="application/json,.json" data-import hidden></label></div>
     </section>
+    ${backend.demo ? '' : `<section class="panel">
+      <h2>Start over</h2>
+      <p class="small muted">Removes everyone’s sign-in, yours too, so the family can be set up again. Recipes, ratings and plans stay. You’ll need the setup code.</p>
+      <button class="btn btn-sm btn-danger-ghost" data-reset-family>Reset the family…</button>
+    </section>`}
     </div>`;
 
   root.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('[data-add]')) addPersonSheet();
+    if (t.closest('[data-reset-family]')) return resetScreen();
     const st = t.closest('[data-household] [data-step]');
     if (st) setHousehold(Math.min(30, Math.max(1, S.household + Number(st.dataset.step))));
     const pw = t.closest('[data-pw]');
@@ -1161,6 +1224,18 @@ function addPersonSheet() {
   });
 }
 
+// Supabase signs you out everywhere when your own password changes, so sign
+// straight back in with the new one. That also proves the new one works.
+async function changePassword(m, pw) {
+  await backend.family('set_password', { member_id: m.id, password: pw });
+  if (m.id !== S.me.id) return;
+  try {
+    await backend.signIn(S.me.login, pw);
+  } catch {
+    throw new Error('Your password changed, but signing in with it didn’t work. Sign in again with the new password.');
+  }
+}
+
 function passwordSheet(m) {
   const body = `<p>New password for <strong>${esc(m.emoji)} ${esc(m.name)}</strong></p>
     <div class="row"><input data-pw value="${m.id === S.me.id ? '' : passphrase()}" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="8+ characters"><button type="button" class="btn" data-gen>New</button></div>
@@ -1172,7 +1247,7 @@ function passwordSheet(m) {
       $('[data-save]', dlg).onclick = async () => {
         const pw = $('[data-pw]', dlg).value;
         if (pw.length < 8) return ($('[data-error]', dlg).textContent = 'Passwords need at least 8 characters.');
-        try { await backend.family('set_password', { member_id: m.id, password: pw }); close(); toast('Password changed'); } catch (err) { $('[data-error]', dlg).textContent = err.message; }
+        try { await changePassword(m, pw); close(); toast('Password changed'); } catch (err) { $('[data-error]', dlg).textContent = err.message; }
       };
     },
   });
