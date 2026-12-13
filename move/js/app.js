@@ -129,16 +129,20 @@ function signInScreen(msg = '') {
     ${msg ? `<p class="error">${esc(msg)}</p>` : ''}
     <div class="btn-col">
       <button class="btn btn-primary btn-lg" data-signin>${googleG()}<span>Sign in with Google</span></button>
+      ${CONFIG.REDIRECT_SIGNIN ? '<button class="btn btn-ghost btn-sm" data-popup>Trouble signing in? Use a Google window</button>' : ''}
       <button class="btn btn-ghost" data-demo>Try the demo instead</button>
     </div>`);
-  root.querySelector('[data-signin]').onclick = async () => {
+  const go = (opts) => async () => {
     try {
-      await signIn();
+      await signIn(opts);
       await afterSignIn();
     } catch (e) {
       signInScreen(e.message);
     }
   };
+  root.querySelector('[data-signin]').onclick = go({});
+  const pop = root.querySelector('[data-popup]');
+  if (pop) pop.onclick = go({ popup: true });
   root.querySelector('[data-demo]').onclick = startDemo;
 }
 
@@ -453,6 +457,12 @@ function googleG() {
 }
 
 boot();
+
+// Back from Google's error page, the browser may show the old page from its
+// cache without starting the app again: start it again, so it notices.
+window.addEventListener('pageshow', (ev) => {
+  if (ev.persisted && localStorage.getItem('move.oauth')) location.reload();
+});
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

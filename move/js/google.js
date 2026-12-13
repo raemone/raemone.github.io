@@ -25,6 +25,7 @@ const LS = {
   flow: 'move.oauth', // a redirect sign-in in progress: {state, route, silent}
   redirectOk: 'move.redirectOk', // a redirect sign-in has worked on this device
   silentAt: 'move.silentAt', // when a silent renewal was last tried
+  noRedirect: 'move.noRedirect', // when a redirect sign-in last failed to come back
 };
 let tokenClient = null;
 let auth = JSON.parse(localStorage.getItem(LS.token) || 'null'); // {token, exp, scope}
@@ -48,11 +49,17 @@ function loadGis() {
 // no tap, as long as you're still signed in to Google in this browser.
 const redirectUri = () => new URL('./', location.origin + location.pathname).href;
 
+// Redirect sign-in is used unless it failed on this device in the last day.
+// If Google refuses it (for example the app's address is missing from
+// "Authorized redirect URIs"), Google shows its own error page and never
+// comes back; the next time the app opens it notices and uses the popup.
+const useRedirect = () => CONFIG.REDIRECT_SIGNIN && Date.now() - Number(localStorage.getItem(LS.noRedirect) || 0) > 24 * 3600e3;
+
 function redirectToGoogle({ prompt, silent = false } = {}) {
   const a = crypto.getRandomValues(new Uint8Array(16));
   const state = [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
   const route = location.hash.startsWith('#/') ? location.hash : '';
-  localStorage.setItem(LS.flow, JSON.stringify({ state, route, silent }));
+  localStorage.setItem(LS.flow, JSON.stringify({ state, route, silent, at: Date.now() }));
   const p = { client_id: CONFIG.CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: CONFIG.SCOPES.join(' '), include_granted_scopes: 'true', state };
   const hint = localStorage.getItem(LS.email);
   if (hint) p.login_hint = hint;
@@ -61,11 +68,19 @@ function redirectToGoogle({ prompt, silent = false } = {}) {
 }
 
 // Reads Google's answer when the app opens after a redirect sign-in.
-// Returns null (nothing to read), {ok: true} or {error, silent}.
+// Returns null (nothing to read), {ok: true} or {error, silent, fallback}.
 export function consumeRedirect() {
-  if (!/^#(.*&)?(access_token|error)=/.test(location.hash)) return null;
-  const p = new URLSearchParams(location.hash.slice(1));
   const flow = JSON.parse(localStorage.getItem(LS.flow) || 'null');
+  if (!/^#(.*&)?(access_token|error)=/.test(location.hash)) {
+    if (!flow) return null;
+    localStorage.removeItem(LS.flow);
+    // We went to Google and came back without an answer: Google refused the
+    // redirect and showed an error. Use the popup on this device for a day.
+    if (Date.now() - (flow.at || 0) > 30 * 60_000) return null;
+    localStorage.setItem(LS.noRedirect, String(Date.now()));
+    return { error: 'Google couldn’t finish signing you in that way. Tap Sign in again: Google will open in a window instead.', fallback: true };
+  }
+  const p = new URLSearchParams(location.hash.slice(1));
   localStorage.removeItem(LS.flow);
   // Take the token out of the address bar and go back to where you were.
   history.replaceState(null, '', location.pathname + location.search + (flow?.route || ''));
@@ -86,7 +101,7 @@ export function consumeRedirect() {
 // proven on this device yet, or a silent try just failed (then Google needs
 // the person, e.g. they signed out of Google, and the Sign in screen shows).
 export function trySilentSignIn() {
-  if (!CONFIG.REDIRECT_SIGNIN || !localStorage.getItem(LS.email) || !localStorage.getItem(LS.redirectOk)) return false;
+  if (!useRedirect() || !localStorage.getItem(LS.email) || !localStorage.getItem(LS.redirectOk)) return false;
   if (Date.now() - Number(localStorage.getItem(LS.silentAt) || 0) < 5 * 60_000) return false;
   localStorage.setItem(LS.silentAt, String(Date.now()));
   redirectToGoogle({ prompt: 'none', silent: true });
@@ -95,8 +110,20 @@ export function trySilentSignIn() {
 
 export const tokenExpiresIn = () => (auth ? auth.exp - Date.now() : 0);
 
+// Google's popup sign-in is always loaded, as the fallback to the redirect.
+// With the redirect in use it loads in the background, so opening the app
+// never waits on it.
+let gisReady = null;
 export async function initAuth() {
-  if (CONFIG.REDIRECT_SIGNIN) return;
+  gisReady ||= initGis().catch((e) => {
+    gisReady = null;
+    throw e;
+  });
+  if (useRedirect()) return void gisReady.catch(() => {});
+  await gisReady;
+}
+
+async function initGis() {
   await loadGis();
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: CONFIG.CLIENT_ID,
@@ -155,11 +182,16 @@ function explainError(status, body) {
   return e;
 }
 
-// Must be called from a click/tap: it opens Google's pop-up.
-export function signIn({ consent = false } = {}) {
-  if (CONFIG.REDIRECT_SIGNIN) {
+// Must be called from a click/tap: it opens Google's pop-up (or, by
+// default, goes to Google and back). `popup` forces the pop-up.
+export function signIn({ consent = false, popup = false } = {}) {
+  if (!popup && useRedirect()) {
     redirectToGoogle({ prompt: consent ? 'consent' : undefined });
     return new Promise(() => {}); // the page is leaving for Google
+  }
+  if (!tokenClient) {
+    initAuth().catch(() => {});
+    return Promise.reject(new Error('Google’s sign-in window is still loading. Tap again in a moment.'));
   }
   return new Promise((resolve, reject) => {
     waiter = { resolve, reject };
@@ -175,7 +207,7 @@ export function signOut() {
     fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `token=${encodeURIComponent(auth.token)}` }).catch(() => {});
   }
   auth = null;
-  [LS.token, LS.email, LS.redirectOk, LS.silentAt, LS.flow, LS.ready].forEach((k) => localStorage.removeItem(k));
+  [LS.token, LS.email, LS.redirectOk, LS.silentAt, LS.flow, LS.ready, LS.noRedirect].forEach((k) => localStorage.removeItem(k));
 }
 
 async function gfetch(url, { method = 'GET', body, headers = {}, raw = false } = {}) {
