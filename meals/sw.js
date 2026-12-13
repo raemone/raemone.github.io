@@ -2,7 +2,7 @@
 // open from the home screen. Network first, so a new version is picked up on
 // the next visit. Only the app's own files are cached: the family's data
 // comes from Supabase (another origin) and is never stored here.
-const CACHE = 'meals-shell-v5';
+const CACHE = 'meals-shell-v6';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

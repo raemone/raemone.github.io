@@ -51,7 +51,7 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
-body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; touch-action: manipulation; overflow-wrap: break-word; }
 a { color: var(--accent); }
 h1, h2, h3 { line-height: 1.2; margin: 0; }
 h1 { font-size: 1.8rem; }
@@ -93,7 +93,7 @@ svg { width: 1.15em; height: 1.15em; flex: none; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.08rem; flex: 1; min-width: 0; letter-spacing: -0.01em; }
 .brand .chef { width: 38px; }
 .me-btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 999px; padding: 4px 12px 4px 6px; font: inherit; font-weight: 650; font-size: 1.3rem; cursor: pointer; min-height: 44px; }
-.me-btn span { font-size: 0.9rem; }
+.me-btn span { font-size: 0.9rem; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 6; }
 .tabs a { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 7px; color: var(--muted); text-decoration: none; font-size: 0.72rem; font-weight: 650; min-height: 54px; }
@@ -106,12 +106,16 @@ main { max-width: 760px; margin: 0 auto; padding: 14px max(14px, env(safe-area-i
 @media (min-width: 760px) {
   .top { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
   .brand { flex: 0 0 auto; }
-  .tabs { position: static; flex: 1; justify-content: center; border: none; background: none; padding: 0; gap: 4px; }
+  .tabs { position: static; flex: 1; min-width: 0; justify-content: center; border: none; background: none; padding: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
   .tabs a { flex: 0 0 auto; flex-direction: row; gap: 7px; padding: 8px 14px; border-radius: 12px; font-size: 0.95rem; min-height: 44px; align-items: center; }
   .tabs a svg { width: 20px; height: 20px; }
   .tabs a.on { background: var(--accent-soft); }
   .badge { position: static; }
   main { max-width: 900px; padding: 20px 24px 48px; }
+}
+/* iPad upright: the tabs move up into the header, which leaves no room for the app's name. */
+@media (min-width: 760px) and (max-width: 1099px) {
+  .brand span { display: none; }
 }
 @media (min-width: 1100px) {
   main { max-width: 1180px; }
@@ -251,8 +255,8 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color:
 .days > li { transition: background 0.15s; }
 
 /* ---------------- Ideas */
-.ideas { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-@media (min-width: 760px) { .view-ideas .ideas { grid-template-columns: 1fr 1fr; } }
+.ideas { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 760px) { .view-ideas .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .idea { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 10px 10px 14px; box-shadow: var(--shadow); }
 .ideas.compact .idea { box-shadow: none; padding: 8px 6px 8px 10px; }
 .idea-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
@@ -273,9 +277,9 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color:
 .day-chip.free span { color: var(--green); font-weight: 650; }
 
 /* ---------------- Recipes */
-.cards { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-@media (min-width: 640px) { .cards { grid-template-columns: 1fr 1fr; gap: 10px; } }
-@media (min-width: 1100px) { .cards { grid-template-columns: 1fr 1fr 1fr; } }
+.cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 640px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+@media (min-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .card { width: 100%; height: 100%; text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); font: inherit; color: var(--text); cursor: pointer; }
 .notes { background: var(--surface-2); border-radius: 12px; padding: 8px 12px; }
 .ing, .hist { list-style: none; padding: 0; margin: 0; }
@@ -318,13 +322,20 @@ input[type='checkbox'] { width: 24px; height: 24px; min-height: 0; accent-color:
 .pantry summary { cursor: pointer; padding: 10px 0; }
 
 /* ---------------- Family */
-.family-grid { display: grid; gap: 12px; }
-@media (min-width: 1100px) { .family-grid { grid-template-columns: 1.3fr 1fr; } .family-grid .panel:first-child { grid-row: span 2; } }
+.family-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 1100px) { .family-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } .family-grid .panel:first-child { grid-row: span 2; } }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .people { list-style: none; padding: 0; margin: 0; }
 .people li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .people li:last-child { border-bottom: none; }
+.people .grow .small { overflow-wrap: anywhere; }
+/* Phones: the buttons go on their own line so names and emails get the full width. */
+@media (max-width: 559px) {
+  .people li { flex-wrap: wrap; row-gap: 2px; }
+  .people li .grow { flex-basis: calc(100% - 64px); }
+  .people li [data-pw] { margin-left: auto; }
+}
 .emoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
 .emoji-grid button { font-size: 1.55rem; border: 2px solid transparent; background: var(--surface-2); border-radius: 12px; min-height: 48px; cursor: pointer; }
 .emoji-grid button.on { border-color: var(--accent); background: var(--accent-soft); }
