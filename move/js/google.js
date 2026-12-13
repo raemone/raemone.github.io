@@ -17,7 +17,15 @@ export class AuthRequired extends Error {
 }
 
 // ---------------------------------------------------------------- Auth
-const LS = { token: 'move.token', email: 'move.email', sheet: 'move.sheetId' };
+const LS = {
+  token: 'move.token',
+  email: 'move.email',
+  sheet: 'move.sheetId',
+  ready: 'move.readyId', // the planner last confirmed as set up
+  flow: 'move.oauth', // a redirect sign-in in progress: {state, route, silent}
+  redirectOk: 'move.redirectOk', // a redirect sign-in has worked on this device
+  silentAt: 'move.silentAt', // when a silent renewal was last tried
+};
 let tokenClient = null;
 let auth = JSON.parse(localStorage.getItem(LS.token) || 'null'); // {token, exp, scope}
 let waiter = null;
@@ -34,7 +42,61 @@ function loadGis() {
   });
 }
 
+// ---- Redirect sign-in. Google sends the browser back to the app with a new
+// token in the address (#access_token=…). Because it's a normal page visit,
+// it can also run silently (prompt=none) when a session has expired: no popup,
+// no tap, as long as you're still signed in to Google in this browser.
+const redirectUri = () => new URL('./', location.origin + location.pathname).href;
+
+function redirectToGoogle({ prompt, silent = false } = {}) {
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  const state = [...a].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const route = location.hash.startsWith('#/') ? location.hash : '';
+  localStorage.setItem(LS.flow, JSON.stringify({ state, route, silent }));
+  const p = { client_id: CONFIG.CLIENT_ID, redirect_uri: redirectUri(), response_type: 'token', scope: CONFIG.SCOPES.join(' '), include_granted_scopes: 'true', state };
+  const hint = localStorage.getItem(LS.email);
+  if (hint) p.login_hint = hint;
+  if (prompt) p.prompt = prompt;
+  location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams(p)}`);
+}
+
+// Reads Google's answer when the app opens after a redirect sign-in.
+// Returns null (nothing to read), {ok: true} or {error, silent}.
+export function consumeRedirect() {
+  if (!/^#(.*&)?(access_token|error)=/.test(location.hash)) return null;
+  const p = new URLSearchParams(location.hash.slice(1));
+  const flow = JSON.parse(localStorage.getItem(LS.flow) || 'null');
+  localStorage.removeItem(LS.flow);
+  // Take the token out of the address bar and go back to where you were.
+  history.replaceState(null, '', location.pathname + location.search + (flow?.route || ''));
+  if (!flow || p.get('state') !== flow.state) return { error: 'Sign-in didn’t complete. Please try again.' };
+  if (p.get('error')) {
+    const why = p.get('error') === 'access_denied' ? 'Sign-in was cancelled.' : `Google sign-in failed (${p.get('error')}).`;
+    return { error: why, silent: flow.silent };
+  }
+  auth = { token: p.get('access_token'), exp: Date.now() + (Number(p.get('expires_in')) || 3600) * 1000, scope: p.get('scope') || '' };
+  localStorage.setItem(LS.token, JSON.stringify(auth));
+  localStorage.setItem(LS.redirectOk, '1');
+  localStorage.removeItem(LS.silentAt);
+  return { ok: true };
+}
+
+// Renews an expired (or nearly expired) session without asking anything.
+// Returns false when it can't: never signed in here, redirect sign-in not
+// proven on this device yet, or a silent try just failed (then Google needs
+// the person, e.g. they signed out of Google, and the Sign in screen shows).
+export function trySilentSignIn() {
+  if (!CONFIG.REDIRECT_SIGNIN || !localStorage.getItem(LS.email) || !localStorage.getItem(LS.redirectOk)) return false;
+  if (Date.now() - Number(localStorage.getItem(LS.silentAt) || 0) < 5 * 60_000) return false;
+  localStorage.setItem(LS.silentAt, String(Date.now()));
+  redirectToGoogle({ prompt: 'none', silent: true });
+  return true;
+}
+
+export const tokenExpiresIn = () => (auth ? auth.exp - Date.now() : 0);
+
 export async function initAuth() {
+  if (CONFIG.REDIRECT_SIGNIN) return;
   await loadGis();
   tokenClient = google.accounts.oauth2.initTokenClient({
     client_id: CONFIG.CLIENT_ID,
@@ -95,6 +157,10 @@ function explainError(status, body) {
 
 // Must be called from a click/tap: it opens Google's pop-up.
 export function signIn({ consent = false } = {}) {
+  if (CONFIG.REDIRECT_SIGNIN) {
+    redirectToGoogle({ prompt: consent ? 'consent' : undefined });
+    return new Promise(() => {}); // the page is leaving for Google
+  }
   return new Promise((resolve, reject) => {
     waiter = { resolve, reject };
     tokenClient.requestAccessToken({
@@ -105,10 +171,11 @@ export function signIn({ consent = false } = {}) {
 }
 
 export function signOut() {
-  if (auth?.token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(auth.token, () => {});
+  if (auth?.token) {
+    fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `token=${encodeURIComponent(auth.token)}` }).catch(() => {});
+  }
   auth = null;
-  localStorage.removeItem(LS.token);
-  localStorage.removeItem(LS.email);
+  [LS.token, LS.email, LS.redirectOk, LS.silentAt, LS.flow, LS.ready].forEach((k) => localStorage.removeItem(k));
 }
 
 async function gfetch(url, { method = 'GET', body, headers = {}, raw = false } = {}) {
@@ -181,6 +248,52 @@ export class GoogleBackend {
     localStorage.removeItem(LS.sheet);
   }
 
+  // Is this spreadsheet already a planner? It is once its Settings tab has
+  // rows. (A sheet opened from a link may not be.)
+  async plannerInfo(id) {
+    if (localStorage.getItem(LS.ready) === id) return { id, ready: true };
+    const meta = await gfetch(`${SHEETS}/${id}?fields=properties.title,sheets.properties.title`);
+    let ready = false;
+    if (meta.sheets.some((x) => x.properties.title === TABLES.settings.sheet)) {
+      const r = await gfetch(`${SHEETS}/${id}/values/${encodeURIComponent(`${quoteSheet(TABLES.settings.sheet)}!A2:A`)}`);
+      ready = !!r.values?.length;
+    }
+    if (ready) localStorage.setItem(LS.ready, id);
+    return { id, title: meta.properties.title, ready };
+  }
+
+  // Makes an existing spreadsheet the planner. The app's tabs go next to the
+  // sheet's own tabs, which are left as they are.
+  async setupPlanner(id, seed, settings) {
+    await this.open(id);
+    const folders = await this.ensureFolders(id);
+    for (const table of ['tasks', 'events', 'budget']) await this.saveRows(table, seed[table] || []);
+    await this.saveRows('settings', Object.entries({ ...settings, ...folders }).map(([key, value]) => ({ key, value: String(value ?? '') })));
+    localStorage.setItem(LS.ready, id);
+  }
+
+  // Gives the planner a Drive folder (the one it's in, or a new one if it sits
+  // loose in My Drive) with a Documents subfolder, and tags the sheet so the
+  // app finds it on every device and for everyone it's shared with.
+  async ensureFolders(id) {
+    const FOLDER = 'application/vnd.google-apps.folder';
+    const f = await gfetch(`${DRIVE}/files/${id}?fields=parents,properties,capabilities(canEdit)`);
+    const myDrive = (await gfetch(`${DRIVE}/files/root?fields=id`)).id;
+    let root = f.parents?.[0];
+    const patch = {};
+    const move = {};
+    if (!root || root === myDrive) {
+      root = (await gfetch(`${DRIVE}/files?fields=id`, { method: 'POST', body: { name: CONFIG.ROOT_FOLDER, mimeType: FOLDER, properties: { movePlanner: 'root' } } })).id;
+      Object.assign(move, { addParents: root, removeParents: (f.parents || []).join(',') });
+    }
+    if (f.properties?.movePlanner !== 'sheet' && f.capabilities?.canEdit) patch.properties = { movePlanner: 'sheet' };
+    if (patch.properties || move.addParents) await gfetch(`${DRIVE}/files/${id}?${qs({ ...move, fields: 'id' })}`, { method: 'PATCH', body: patch });
+    const q = `'${root}' in parents and name='${CONFIG.DOCS_FOLDER}' and mimeType='${FOLDER}' and trashed=false`;
+    let docs = (await gfetch(`${DRIVE}/files?${qs({ q, fields: 'files(id)' })}`)).files?.[0]?.id;
+    if (!docs) docs = (await gfetch(`${DRIVE}/files?fields=id`, { method: 'POST', body: { name: CONFIG.DOCS_FOLDER, mimeType: FOLDER, parents: [root] } })).id;
+    return { root_folder_id: root, docs_folder_id: docs };
+  }
+
   async createPlanner(seed, settings) {
     const root = await gfetch(`${DRIVE}/files?fields=id`, {
       method: 'POST',
@@ -235,12 +348,14 @@ export class GoogleBackend {
       },
     });
     await this.open(ss.spreadsheetId);
+    localStorage.setItem(LS.ready, ss.spreadsheetId);
     return ss.spreadsheetId;
   }
 
   async open(id) {
     const meta = await gfetch(`${SHEETS}/${id}?fields=properties.title,sheets.properties(sheetId,title)`);
     this.sheetId = id;
+    this.title = meta.properties.title;
     localStorage.setItem(LS.sheet, id);
     this.sheetIds = Object.fromEntries(meta.sheets.map((s) => [s.properties.title, s.properties.sheetId]));
     // Add any tab a newer version of the app expects.

@@ -96,6 +96,11 @@ input, select, textarea {
   font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; min-height: 42px; width: 100%;
 }
+/* iPhones zoom the page in when you tap a field whose text is under 16px, and
+   the zoom stays, cropping the app on the right. 16px fields prevent it. */
+@media (pointer: coarse), (max-width: 900px) {
+  input, select, textarea { font-size: 16px; }
+}
 textarea { resize: vertical; }
 input:focus, select:focus, textarea:focus, .btn:focus-visible, button:focus-visible, a:focus-visible {
   outline: 2px solid var(--blue); outline-offset: 1px;
@@ -106,7 +111,8 @@ input[type='checkbox'], input[type='radio'] { width: auto; min-height: 0; accent
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 
-.seg { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+.seg { display: inline-flex; max-width: 100%; overflow-x: auto; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; margin-bottom: 12px; }
+@media (max-width: 360px) { .seg span { padding: 6px 9px; } }
 .toolbar .seg, .card-head .seg { margin-bottom: 0; }
 .seg label { position: relative; }
 .seg input { position: absolute; opacity: 0; inset: 0; }

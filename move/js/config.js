@@ -15,6 +15,13 @@ export const CONFIG = {
     'https://www.googleapis.com/auth/gmail.readonly',
   ],
 
+  // Sign in by sending the page to Google and back, instead of a popup. This
+  // lets the app renew an expired session by itself when you open it, so you
+  // don't have to sign in every time. It needs the app's address,
+  // https://raemone.github.io/move/, under "Authorized redirect URIs" in the
+  // OAuth client (see SETUP.md). Set to false to use Google's popup instead.
+  REDIRECT_SIGNIN: true,
+
   SHEET_TITLE: 'Move to France — Planner',
   ROOT_FOLDER: 'Move to France',
   DOCS_FOLDER: 'Documents',

@@ -1,7 +1,7 @@
 // Boot, sign-in, choosing or creating the planner, and the app shell.
 import { CONFIG, isConfigured } from './config.js';
-import { S, onChange, reload, setErrorHandler } from './store.js';
-import { GoogleBackend, AuthRequired, initAuth, isSignedIn, signIn, signOut, missingScopes } from './google.js';
+import { S, onChange, reload, setErrorHandler, saveSettings } from './store.js';
+import { GoogleBackend, AuthRequired, initAuth, isSignedIn, signIn, signOut, missingScopes, consumeRedirect, trySilentSignIn, tokenExpiresIn } from './google.js';
 import { DemoBackend, demoSeed, demoSettings } from './demo.js';
 import { buildSeed } from './seed.js';
 import { mountImportPicker } from './importer.js';
@@ -40,8 +40,15 @@ function screen(html) {
   return root;
 }
 
+// A session ran out mid-use: renew it silently if nothing is being saved or
+// edited, otherwise ask with the Reconnect banner.
+function reauth() {
+  if (!S.pending && !document.querySelector('dialog[open]') && trySilentSignIn()) return;
+  showReconnect();
+}
+
 function showError(e) {
-  if (e instanceof AuthRequired) return showReconnect();
+  if (e instanceof AuthRequired) return reauth();
   console.error(e);
   if (!e?.kind) return toast(e?.message || 'Something went wrong.', { error: true });
   // Errors with a known fix get a banner with the fix as a button.
@@ -170,10 +177,18 @@ async function chooseScreen() {
   root.querySelector('[data-out]').onclick = doSignOut;
 }
 
-function createScreen() {
+// With `target` ({id, title}), sets up that existing spreadsheet as the
+// planner instead of creating a new one.
+function createScreen(target = null) {
+  if (target?.target) target = null; // called as a click handler
   screen(`
-    <h1>Create your planner</h1>
-    <p class="muted">This creates a <b>${esc(CONFIG.ROOT_FOLDER)}</b> folder in your Google Drive with the planner sheet and a Documents folder.</p>
+    ${
+      target
+        ? `<h1>Set up your planner</h1>
+    <p class="muted">The app will use <b>${esc(target.title)}</b> as your planner. It adds its own tabs (Tasks, Events, Budget, Documents, Emails, Settings) and fills them from what you pick below. Your own tabs aren’t changed.</p>`
+        : `<h1>Create your planner</h1>
+    <p class="muted">This creates a <b>${esc(CONFIG.ROOT_FOLDER)}</b> folder in your Google Drive with the planner sheet and a Documents folder.</p>`
+    }
     <div class="field"><span>Start from</span>
       <div class="seg seg-col" role="radiogroup">
         <label><input type="radio" name="origin" value="sheet" checked><span>Our planning sheet</span></label>
@@ -196,7 +211,7 @@ function createScreen() {
       <label class="check"><input type="checkbox" name="budget_seed" data-budget-seed> Add starter budget estimates (movers, flights, deposit…)</label>
     </div>
     <div class="btn-col">
-      <button class="btn btn-primary btn-lg" data-go>Create</button>
+      <button class="btn btn-primary btn-lg" data-go>${target ? 'Set up' : 'Create'}</button>
       <button class="btn btn-ghost" data-back>Back</button>
     </div>`);
   const moveInput = root.querySelector('[name=move_date]');
@@ -207,13 +222,14 @@ function createScreen() {
     root.querySelector('[data-budget-seed]').checked = o === 'seed';
     if (o === 'sheet') {
       imp.hidden = false;
-      if (!picker) picker = mountImportPicker(imp, { onMoveDate: (d) => (moveInput.value = d) });
+      if (!picker) picker = mountImportPicker(imp, { onMoveDate: (d) => (moveInput.value = d), include: target });
     } else imp.hidden = true;
   };
   root.querySelectorAll('[name=origin]').forEach((r) => (r.onchange = () => setOrigin(r.value)));
   setOrigin('sheet');
 
   root.querySelector('[data-back]').onclick = () => {
+    if (target) S.backend.forget();
     chooseScreen.forced = true;
     chooseScreen();
   };
@@ -225,7 +241,7 @@ function createScreen() {
     if (origin === 'sheet' && !imported) return toast('Pick a sheet with a task list, or choose another starting point.', { error: true });
     const btn = root.querySelector('[data-go]');
     btn.disabled = true;
-    btn.textContent = 'Creating…';
+    btn.textContent = target ? 'Setting up…' : 'Creating…';
     const { budget_seed, ...rest } = v;
     const sett = { ...SETTING_DEFAULTS, ...rest };
     delete sett.root_folder_id;
@@ -244,12 +260,13 @@ function createScreen() {
         data.tasks.push({ id: 'moveday', title: 'Move day: fly to France', phase: 'Moving & shipping', start: v.move_date, end: v.move_date, date_type: 'Target', status: 'todo', description: '', owner: '', depends_on: '', notes: '' });
       }
       data.budget = budget_seed ? starter.budget : [];
-      await S.backend.createPlanner(data, sett);
+      if (target) await S.backend.setupPlanner(target.id, data, sett);
+      else await S.backend.createPlanner(data, sett);
       await openPlanner(S.backend.sheetId || 'demo');
       toast(imported ? `Imported ${imported.tasks.length} tasks. Share the planner with your wife from Settings.` : 'Planner created. Share it with your wife from Settings.');
     } catch (e) {
       btn.disabled = false;
-      btn.textContent = 'Create';
+      btn.textContent = target ? 'Set up' : 'Create';
       showError(e);
     }
   };
@@ -258,8 +275,19 @@ function createScreen() {
 async function openPlanner(id) {
   screen('<div class="spinner"></div><p class="muted center">Loading your planner…</p>');
   try {
+    // A spreadsheet opened from a link may not be set up yet: do that first,
+    // before adding anything to it.
+    const info = await S.backend.plannerInfo(id);
+    if (!info.ready) return createScreen(info);
     await S.backend.open(id);
     await reload();
+    if (S.backend.kind === 'google' && !S.settings.docs_folder_id) {
+      try {
+        await saveSettings(await S.backend.ensureFolders(id));
+      } catch (e) {
+        console.warn('Could not set up the Drive folders', e);
+      }
+    }
     shell();
   } catch (e) {
     if (e instanceof AuthRequired) return signInScreen();
@@ -341,6 +369,8 @@ window.addEventListener('hashchange', route);
 // Pick up the other person's changes when the app comes back to the front.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && S.backend && S.loadedAt && Date.now() - S.loadedAt > 60_000 && !S.pending && !document.querySelector('dialog[open]')) {
+    // Coming back to the app: renew a session that has run out or soon will.
+    if (S.backend.kind === 'google' && tokenExpiresIn() < 5 * 60_000 && trySilentSignIn()) return;
     if (S.backend.kind === 'google' && !isSignedIn()) return showReconnect();
     reload().catch(showError);
   }
@@ -399,12 +429,18 @@ async function boot() {
   if (isDemo()) return startDemo();
   if (!isConfigured()) return setupRequiredScreen();
   S.backend = new GoogleBackend();
+  const back = consumeRedirect(); // coming back from Google's sign-in page
   try {
     await initAuth();
   } catch (e) {
     return signInScreen(e.message);
   }
-  if (!isSignedIn()) return signInScreen();
+  if (back?.error) return signInScreen(back.silent ? '' : back.error);
+  // Session over or about to be: get a new one from Google without asking.
+  if (!isSignedIn() || tokenExpiresIn() < 10 * 60_000) {
+    if (trySilentSignIn()) return;
+    if (!isSignedIn()) return signInScreen();
+  }
   try {
     await afterSignIn();
   } catch (e) {

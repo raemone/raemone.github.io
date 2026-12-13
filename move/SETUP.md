@@ -48,7 +48,10 @@ your Sheets, Drive and Gmail. It's free.
    - Name: `Move to France web`
    - **Authorized JavaScript origins:** `https://raemone.github.io`. Also add
      `http://localhost:8765` if you want to run the app on your computer.
-   - Leave **Authorized redirect URIs** empty.
+   - **Authorized redirect URIs:** `https://raemone.github.io/move/` (with the
+     final slash). This lets the app renew your session by itself, so you
+     don't sign in every time. Also add `http://localhost:8765/move/` to run
+     it on your computer.
    - Click **Create** and copy the **Client ID**. It ends in
      `.apps.googleusercontent.com`.
 5. **Put the ID in the app.** In `move/js/config.js`, replace
@@ -72,6 +75,9 @@ your Sheets, Drive and Gmail. It's free.
      tabs (like *June 2027*) to the calendar, skipping any that repeat a task,
      and takes the move day from a labelled cell such as *Family flight date*.
      Your sheet is only read, never changed: the planner keeps its own copy.
+     If you opened your planning sheet itself as the planner (from a link),
+     the app offers to set it up instead: it adds its tabs next to yours and
+     copies your plan into them, leaving your tabs as they are.
    - **Starter checklist:** about 45 typical tasks dated from your move day.
    - **Empty.**
 
@@ -82,6 +88,8 @@ your Sheets, Drive and Gmail. It's free.
 5. She opens the same link and signs in. The app finds the shared planner on
    its own. If it doesn't appear, she can paste the sheet link under **Open one
    from a Google Sheets link**.
+
+Each device remembers the planner you last opened and goes straight to it.
 
 ## On your phones and tablets
 
@@ -109,9 +117,12 @@ The app only reads Gmail. It never sends, deletes or changes emails.
 
 ## Things to know
 
-- **Hourly reconnect.** For an app without a server, Google issues one-hour
-  sessions. When one expires, a **Reconnect** button appears; tap it and
-  you're back in, usually without retyping anything.
+- **Staying signed in.** For an app without a server, Google issues one-hour
+  sessions. When one has run out, the app gets a new one by itself when you
+  open it or come back to it: the page goes to Google and back in a second,
+  with nothing to tap. You only see **Sign in** again if you signed out of
+  Google in that browser. If a session runs out while you're editing, a
+  **Reconnect** button appears instead, so nothing you typed is lost.
 - **Testing mode.** Only the test users you listed can sign in. Google can ask
   you to approve access again from time to time; that's normal in testing mode.
   You don't need to publish or verify the app for the two of you.
