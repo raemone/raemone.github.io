@@ -1,0 +1,58 @@
+name: Deploy hub function
+
+# Deploys the Family Hub's `hub` edge function to the family-meals Supabase
+# project when its code changes on main. Needs the SUPABASE_ACCESS_TOKEN repo
+# secret (a Supabase personal access token); without it the job is skipped,
+# not failed, and the function can be deployed by hand (see hub/SETUP.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hub/supabase/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hub-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - name: Check for the access token
+        id: token
+        run: |
+          if [ -n "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::SUPABASE_ACCESS_TOKEN is not set; skipping the deploy. See hub/SETUP.md."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.present == 'true'
+
+      - uses: denoland/setup-deno@v2
+        if: steps.token.outputs.present == 'true'
+        with:
+          deno-version: v2.x
+
+      - name: Test before deploying
+        if: steps.token.outputs.present == 'true'
+        working-directory: hub/supabase/functions/hub
+        run: deno test
+
+      - uses: supabase/setup-cli@v1
+        if: steps.token.outputs.present == 'true'
+        with:
+          version: latest
+
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        working-directory: hub
+        run: supabase functions deploy hub --no-verify-jwt --project-ref mamjhyelhyvauymohnbf

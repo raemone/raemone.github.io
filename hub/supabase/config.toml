@@ -1,0 +1,13 @@
+# Supabase CLI settings for the Family Hub's edge function.
+# The function is deployed to the existing `family-meals` project (the same one
+# as meals/), so there is no local database here:
+#
+#   supabase functions deploy hub --no-verify-jwt --project-ref mamjhyelhyvauymohnbf
+#
+# (or `supabase link --project-ref mamjhyelhyvauymohnbf` once, then
+# `supabase functions deploy hub`).
+project_id = "family-hub"
+
+[functions.hub]
+# The function checks the kiosk token itself (HUB_KIOSK_TOKEN).
+verify_jwt = false
