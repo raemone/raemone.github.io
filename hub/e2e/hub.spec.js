@@ -16,7 +16,9 @@ async function open(page, query) {
   return errors;
 }
 
-const shot = (name) => `e2e/screenshots/${name}.png`;
+// caret: 'initial' stops Playwright from injecting a caret-hiding stylesheet,
+// which the page's CSP (style-src 'self') rightly refuses in WebKit.
+const shot = (name) => ({ path: `e2e/screenshots/${name}.png`, caret: 'initial' });
 
 test('calendar week', async ({ page }) => {
   const errors = await open(page);
@@ -25,7 +27,7 @@ test('calendar week', async ({ page }) => {
   await expect(page.locator('.top-clock')).toContainText('3:42');
   await expect(page.locator('.badge')).toHaveText('Sample data');
   await expect(page.locator('.span-bar', { hasText: 'Grandparents visiting' })).toBeVisible();
-  await page.screenshot({ path: shot('calendar-week') });
+  await page.screenshot(shot('calendar-week'));
   expect(errors).toEqual([]);
 });
 
@@ -35,7 +37,7 @@ test('calendar day', async ({ page }) => {
   await expect(page.locator('.day-list')).toBeVisible();
   await expect(page.locator('.now-line')).toBeVisible();
   await expect(page.locator('.day-ev', { hasText: 'Piano' })).toBeVisible();
-  await page.screenshot({ path: shot('calendar-day') });
+  await page.screenshot(shot('calendar-day'));
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.locator('.toolbar-title')).toContainText('Wednesday');
   expect(errors).toEqual([]);
@@ -46,7 +48,7 @@ test('menus', async ({ page }) => {
   await expect(page.locator('.menu-day')).toHaveCount(7);
   await expect(page.locator('.menu-day.is-today')).toContainText('15');
   await expect(page.locator('.menu-day').first()).toContainText('Mon');
-  await page.screenshot({ path: shot('menus') });
+  await page.screenshot(shot('menus'));
   expect(errors).toEqual([]);
 });
 
@@ -57,11 +59,11 @@ test('photos', async ({ page }) => {
   expect(await page.locator('img').count()).toBeLessThanOrEqual(2);
   await page.clock.runFor(9000);
   await expect(page.locator('.tabbar')).toHaveCSS('opacity', '0');
-  await page.screenshot({ path: shot('photos') });
+  await page.screenshot(shot('photos'));
   // A tap shows the tab bar again.
   await page.locator('.slides').click();
   await expect(page.locator('.tabbar')).toHaveCSS('opacity', '1');
-  await page.screenshot({ path: shot('photos-chrome') });
+  await page.screenshot(shot('photos-chrome'));
   // The slideshow moves on after 12 s and still keeps two images at most.
   const first = await page.locator('.slide.is-shown').getAttribute('src');
   await page.clock.runFor(13000);
@@ -91,7 +93,7 @@ test('debug overlay opens after a 5 s press on the clock', async ({ page }) => {
   await page.mouse.up();
   await expect(page.locator('.debug')).toBeVisible();
   await expect(page.locator('.debug')).toContainText('Page loads');
-  await page.screenshot({ path: shot('debug') });
+  await page.screenshot(shot('debug'));
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.locator('.debug')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -101,9 +103,9 @@ test('portrait does not break', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   const errors = await open(page);
   await expect(page.locator('.week')).toBeVisible();
-  await page.screenshot({ path: shot('calendar-portrait') });
+  await page.screenshot(shot('calendar-portrait'));
   await page.getByRole('tab', { name: /Menus/ }).click();
-  await page.screenshot({ path: shot('menus-portrait') });
+  await page.screenshot(shot('menus-portrait'));
   expect(errors).toEqual([]);
 });
 
