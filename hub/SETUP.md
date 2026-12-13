@@ -1,6 +1,6 @@
 # Family Hub: setup
 
-*First draft (M0). Calendar, photos and menus steps get filled in at M1–M3.*
+*Draft, up to date with M1 (calendar). Photos and menus steps get filled in at M2–M3.*
 
 The hub is a static page at <https://raemone.github.io/hub/> that talks to one
 Supabase edge function, `hub`, in the **family-meals** project (the same one as
@@ -41,8 +41,55 @@ Type them into the dashboard yourself. Don't paste them into a chat.
 
 After the move to France, change `tz` to `Europe/Paris` (and, if you like,
 `weekStartsOn` to `1` and `timeFormat` to `24h`). No code change is needed.
-The calendar settings (`calendars`, `hiddenCalendars`, `extraIcs`) come with
-M1; see `PLAN.md` §3.3.
+### Calendar settings (M1)
+
+Add these to the same JSON to choose what the Calendar tab shows:
+
+```json
+{
+  "tz": "America/New_York",
+  "locale": "en-US",
+  "calendars": [
+    { "match": "<name in the Calendar app>", "label": "Family", "emoji": "🏠" },
+    { "match": "<another calendar>", "label": "School", "emoji": "🎒" }
+  ],
+  "hiddenCalendars": ["<a calendar the screen should never show>"],
+  "extraIcs": [
+    { "url": "webcal://<school feed>", "label": "School holidays", "color": "#10B981" }
+  ]
+}
+```
+
+- `calendars`: optional renames. `match` is the calendar's name exactly as the
+  Calendar app shows it (case doesn't matter). Calendars you don't list still
+  show, under their own name and color.
+- `hiddenCalendars`: names the screen must never show (work, a partner's
+  private calendar, Birthdays…).
+- `extraIcs`: subscribed calendars (a school's `webcal://` link, sports
+  fixtures). iCloud doesn't serve subscriptions over CalDAV, so the hub
+  fetches these itself. Their links stay on the server.
+- Colors come from the Calendar app; change a calendar's color there.
+
+## 1b. The Apple Account for calendars (M1)
+
+Recommended: a **dedicated Apple Account** just for the hub, with each family
+calendar shared to it as **View Only** (Calendar app → the calendar's ⓘ →
+Add Person). If its password ever leaks, it exposes read-only calendars, not
+your mail and contacts. Using your own account works the same in the code.
+
+1. Sign in at <https://account.apple.com> with that account →
+   *Sign-In and Security → App-Specific Passwords* → create one called "Hub".
+   (Two-factor authentication must be on for the account.)
+2. In Supabase secrets, set `ICLOUD_APPLE_ID` to the account's email and
+   `ICLOUD_APP_PASSWORD` to that app-specific password. Your normal Apple
+   password does not work here.
+3. If you used a dedicated account, accept each calendar invitation on a
+   device signed in to it (or at icloud.com/calendar).
+
+Check it: the Calendar tab on the iPad shows the real week and no *Sample
+data* badge. If a calendar is missing, its name probably doesn't match
+`HUB_CONFIG` exactly, or it's in `hiddenCalendars`. Errors show in
+*Edge Functions → hub → Logs*.
 
 ## 2. Deploy the function
 
@@ -82,8 +129,8 @@ should answer `{"ok":true,…}`. Every other route answers 401 without the token
 
    On its first start, the Home Screen app stores the token and removes it
    from the address. The *Not
-   paired* badge in the header disappears. (Until M1–M3 land, the tabs show
-   *Sample data*; that's expected.)
+   paired* badge in the header disappears. (Until M2–M3 land, Photos and
+   Menus show *Sample data*; that's expected.)
 5. *Settings → Accessibility → Guided Access → On*, set a passcode. Open the
    hub app and triple-click the Home button to start Guided Access.
 6. Optional but recommended: a smart plug that cuts power a few hours a day,

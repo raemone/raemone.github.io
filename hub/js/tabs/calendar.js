@@ -1,14 +1,16 @@
 // Calendar tab: Week (7 agenda columns, not a time grid) and Day views.
-// Data: GET /hub/calendar?start&end (sample data until M1).
+// Data: GET /hub/calendar?start&end, every 5 minutes and when the screen wakes.
 import { t } from '../i18n.js';
 import { addDays, clockParts, daysBetween, formatDay, formatTime, startOfWeek, today, zoned } from '../time.js';
 import { load } from '../api.js';
 import { button, el, message, onSwipe, textOn, tint } from './shared.js';
 
+const POLL_MS = 5 * 60 * 1000;
+
 export function createCalendar(ctx) {
   const cfg = ctx.cfg;
   const root = el('section');
-  const s = { mode: 'week', anchor: today(cfg.tz), data: null, seq: 0, shownDay: today(cfg.tz) };
+  const s = { mode: 'week', anchor: today(cfg.tz), data: null, seq: 0, shownDay: today(cfg.tz), shownKey: '' };
 
   const toolbar = el('div', 'toolbar');
   const seg = el('div', 'seg');
@@ -61,12 +63,18 @@ export function createCalendar(ctx) {
     try {
       const res = await load('calendar', { start: r.start, end: addDays(r.start, r.days) }, { cfg });
       if (seq !== s.seq) return;
-      s.data = res.data;
       ctx.setSource('calendar', res);
-      render();
+      // A poll that brings nothing new leaves the screen (and its scroll positions) alone.
+      const key = `${s.mode}|${r.start}|${JSON.stringify(res.data)}`;
+      s.data = res.data;
+      if (key !== s.shownKey) {
+        s.shownKey = key;
+        render();
+      }
     } catch (e) {
       if (seq !== s.seq) return;
       ctx.report('calendar', e);
+      s.shownKey = '';
       body.replaceChildren(message('error', t('state.error'), refresh));
     }
   }
@@ -197,6 +205,14 @@ export function createCalendar(ctx) {
     li.append(el('span', 'now-line-label', `${t('cal.now')} · ${formatTime(now, cfg)}`));
     return li;
   }
+
+  // Poll while the tab is showing; catch up when the screen wakes or the tab is shown again.
+  setInterval(() => {
+    if (!root.hidden && document.visibilityState === 'visible') refresh();
+  }, POLL_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (!root.hidden && document.visibilityState === 'visible') refresh();
+  });
 
   ctx.onTick((now) => {
     // Re-render when the day turns, and every minute in Day view for the "now" line and dimming.

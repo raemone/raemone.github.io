@@ -8,8 +8,8 @@
 
 export const FUNCTION_URL = 'https://mamjhyelhyvauymohnbf.supabase.co/functions/v1/hub';
 
-// Routes the function serves today. Each milestone adds its own: calendar (M1), photos (M2), menus (M3).
-const LIVE_ROUTES = new Set(['health', 'config']);
+// Routes the function serves today. Each milestone adds its own: photos (M2), menus (M3).
+const LIVE_ROUTES = new Set(['health', 'config', 'calendar']);
 
 const TOKEN_KEY = 'hub.token';
 const CACHE_PREFIX = 'hub.cache.';

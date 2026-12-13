@@ -85,3 +85,31 @@ Deno.test('CORS allows the site and localhost only', async () => {
   assertEquals(await allowed('http://localhost:8765'), 'http://localhost:8765');
   assertEquals(await allowed('https://evil.example'), 'https://raemone.github.io');
 });
+
+Deno.test('/calendar: token, range, secrets and a full answer', async () => {
+  const { fakeServer, ROOT } = await import('./fixtures/caldav.ts');
+  const { forgetDiscovery } = await import('./calendar.ts');
+  forgetDiscovery();
+  const server = fakeServer();
+  const fetchFn = (url: string, init?: RequestInit) => server.fetch(url.replace('https://caldav.icloud.com/', ROOT), init);
+  const full: Env = (n) => ({
+    HUB_KIOSK_TOKEN: TOKEN,
+    HUB_CONFIG: JSON.stringify({ tz: 'America/New_York', locale: 'en-US' }),
+    ICLOUD_APPLE_ID: 'family@example.invalid',
+    ICLOUD_APP_PASSWORD: 'test-app-password',
+  } as Record<string, string>)[n];
+  const q = '/calendar?start=2027-03-14&end=2027-03-21';
+
+  assertEquals((await handle(req(q), full, fetchFn)).status, 401);
+  assertEquals((await handle(req('/calendar?start=2027-03-14', { token: TOKEN }), full, fetchFn)).status, 400);
+  const noSecrets: Env = (n) => (n === 'ICLOUD_APPLE_ID' || n === 'ICLOUD_APP_PASSWORD' ? undefined : full(n));
+  assertEquals((await handle(req(q, { token: TOKEN }), noSecrets, fetchFn)).status, 503, 'no iCloud secrets, no extra feeds');
+
+  const res = await handle(req(q, { token: TOKEN }), full, fetchFn);
+  assertEquals(res.status, 200);
+  assertEquals(res.headers.get('cache-control'), 'private, no-store');
+  const body = await res.json();
+  assertEquals(body.tz, 'America/New_York');
+  assertEquals(body.events.length > 0, true);
+  assertEquals(JSON.stringify(body).includes('example.invalid/'), false);
+});
