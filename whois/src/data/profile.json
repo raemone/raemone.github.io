@@ -40,6 +40,46 @@
   "practice": [
     {
       "label": {
+        "en": "Feasibility and solution mapping",
+        "fr": "Faisabilité et choix de solution"
+      },
+      "detail": {
+        "en": "Assessing whether a use case is viable before anyone builds it, then mapping the customer’s requirements to the right platform and combination of technology, not the most interesting one.",
+        "fr": "Évaluer la viabilité d’un cas d’usage avant que quiconque ne le construise, puis traduire les exigences du client vers la bonne plateforme et la bonne combinaison de technologies, plutôt que la plus séduisante."
+      }
+    },
+    {
+      "label": {
+        "en": "Architecture and design, low code to pro code",
+        "fr": "Architecture et conception, du low code au pro code"
+      },
+      "detail": {
+        "en": "Designing agent solutions across low-code and pro-code platforms, and deciding for each workload where the line between them sits.",
+        "fr": "Concevoir des solutions d’agents sur les plateformes low code comme pro code, et décider pour chaque charge de travail où passe la frontière entre les deux."
+      }
+    },
+    {
+      "label": {
+        "en": "Proofs of concept, code samples, skills and plugins",
+        "fr": "Preuves de concept, exemples de code, compétences et plugins"
+      },
+      "detail": {
+        "en": "Building the proofs of concept, code samples, skills and plugins myself, so a design is proven in a working build before a customer commits to it.",
+        "fr": "Construire moi-même les preuves de concept, les exemples de code, les compétences et les plugins, pour qu’une conception soit éprouvée dans une version fonctionnelle avant que le client ne s’engage."
+      }
+    },
+    {
+      "label": {
+        "en": "Agent troubleshooting",
+        "fr": "Diagnostic des agents"
+      },
+      "detail": {
+        "en": "Taking agents that fail in testing or in production down to the root cause: orchestration, retrieval, tool calls, authentication and deployment.",
+        "fr": "Remonter jusqu’à la cause racine des agents qui échouent en test ou en production : orchestration, récupération de connaissances, appels d’outils, authentification et déploiement."
+      }
+    },
+    {
+      "label": {
         "en": "Governance, ALM and FinOps",
         "fr": "Gouvernance, ALM et FinOps"
       },
@@ -56,16 +96,6 @@
       "detail": {
         "en": "Setting up and enabling centres of excellence for partners and customers, so the practice outlives any single engagement.",
         "fr": "Création et accompagnement de centres d’excellence chez les partenaires et les clients, afin que la pratique survive à une mission isolée."
-      }
-    },
-    {
-      "label": {
-        "en": "Feasibility and solution mapping",
-        "fr": "Faisabilité et choix de solution"
-      },
-      "detail": {
-        "en": "Assessing whether a use case is viable before anyone builds it, then matching it to the right combination of technology rather than the most interesting one.",
-        "fr": "Évaluer la viabilité d’un cas d’usage avant que quiconque ne le construise, puis l’associer à la bonne combinaison de technologies plutôt qu’à la plus séduisante."
       }
     },
     {
