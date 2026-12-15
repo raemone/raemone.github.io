@@ -158,10 +158,10 @@ describe('filter options', () => {
 });
 
 describe('computeStats', () => {
-  it('counts distinct countries and customers rather than rows', () => {
+  it('counts distinct countries and engagements rather than rows', () => {
     const stats = computeStats(new Date('2026-06-15T00:00:00Z'));
     expect(stats.countries).toBeLessThanOrEqual(stats.projects);
-    expect(stats.customers).toBeLessThanOrEqual(stats.projects);
+    expect(stats.engagements).toBeLessThanOrEqual(stats.projects);
   });
 
   it('derives years in tech from the earliest role', () => {

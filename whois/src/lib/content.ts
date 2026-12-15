@@ -127,7 +127,12 @@ export function articleSources(list: Article[] = articles): Article['source'][] 
  */
 export function computeStats(now: Date = new Date()) {
   const countries = new Set(projects.map((project) => project.countryCode));
-  const customers = new Set(projects.map((project) => project.customer));
+  // One engagement can span several countries, one row per location. Count it
+  // once, on the same key the projects list folds cards by, so the headline
+  // number matches the list.
+  const engagements = new Set(
+    projects.map((project) => [project.customer, project.project.en, project.year, project.industryKey].join('\u0000')),
+  );
   const earliestStart = allRoles
     .map((role) => role.start)
     .filter((start) => start !== 'present')
@@ -135,7 +140,7 @@ export function computeStats(now: Date = new Date()) {
   const startYear = earliestStart ? Number(earliestStart.slice(0, 4)) : now.getUTCFullYear();
   return {
     countries: countries.size,
-    customers: customers.size,
+    engagements: engagements.size,
     projects: projects.length,
     talks: talks.length,
     articles: articles.length,
