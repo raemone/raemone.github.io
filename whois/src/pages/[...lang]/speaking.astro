@@ -1,9 +1,10 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
+import VideoPlayer from '@/components/VideoPlayer.astro';
 import { langStaticPaths } from '@/lib/paths';
 import { getPage } from '@/lib/pages';
-import { splitTalks, talks } from '@/lib/content';
+import { splitTalks, talks, videos } from '@/lib/content';
 import { assetPath, formatDate, pick, t } from '@/i18n';
 import type { Lang } from '@/i18n/ui';
 import type { Talk } from '@/lib/schema';
@@ -52,6 +53,35 @@ const formatFilters = (Object.keys(FORMAT_LABELS) as Talk['format'][])
   />
 
   <section class="container-page py-12 md:py-16">
+    {
+      videos.length > 0 && (
+        <div id="videos" class="mb-16 scroll-mt-24">
+          <h2 class="reveal label-mono mb-6">{t('speaking.videos', lang)}</h2>
+          <ul class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {videos.map((video, index) => (
+              <li id={video.id} class="reveal card scroll-mt-24 overflow-hidden" style={`--reveal-delay: ${index * 80}ms`}>
+                <VideoPlayer video={video} lang={lang} class="border-b border-border" />
+                <div class="p-5">
+                  <p class="font-mono text-xs tabular-nums text-faint">{formatDate(video.date, lang, { month: 'short' })}</p>
+                  <h3 class="mt-1.5 text-base font-semibold leading-snug">{pick(video.title, lang)}</h3>
+                  <p class="mt-2 text-sm leading-relaxed text-muted">{pick(video.summary, lang)}</p>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="link-wipe mt-3 inline-block text-xs text-muted hover:text-text"
+                  >
+                    {t('speaking.watchOnYouTube', lang)}
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p class="reveal mt-3 text-xs text-faint">{t('speaking.videoPrivacy', lang)}</p>
+        </div>
+      )
+    }
+
     {
       formatFilters.length > 1 && (
         <div

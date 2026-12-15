@@ -4,6 +4,7 @@ import rawRoles from '@/data/experience.json';
 import rawProjects from '@/data/projects.json';
 import rawArticles from '@/data/articles.json';
 import rawTalks from '@/data/talks.json';
+import rawVideos from '@/data/videos.json';
 import rawEducation from '@/data/education.json';
 import rawBadges from '@/data/badges.json';
 import rawCodeSamples from '@/data/code-samples.json';
@@ -18,6 +19,7 @@ import {
   projectSchema,
   roleSchema,
   talkSchema,
+  videoSchema,
   type Article,
   type Badge,
   type CodeSample,
@@ -25,6 +27,7 @@ import {
   type Project,
   type Role,
   type Talk,
+  type Video,
 } from './schema';
 import { z } from 'astro/zod';
 import type { Lang } from '@/i18n/ui';
@@ -50,6 +53,7 @@ const allRoles = parseOrThrow(z.array(roleSchema), rawRoles, 'experience.json');
 const allProjects = parseOrThrow(z.array(projectSchema), rawProjects, 'projects.json');
 const allArticles = parseOrThrow(z.array(articleSchema), rawArticles, 'articles.json');
 const allTalks = parseOrThrow(z.array(talkSchema), rawTalks, 'talks.json');
+const allVideos = parseOrThrow(z.array(videoSchema), rawVideos, 'videos.json');
 const allEducation = parseOrThrow(z.array(educationSchema), rawEducation, 'education.json');
 const allBadges = parseOrThrow(z.array(badgeSchema), rawBadges, 'badges.json');
 const allCodeSamples = parseOrThrow(z.array(codeSampleSchema), rawCodeSamples, 'code-samples.json');
@@ -63,6 +67,9 @@ export const roles: Role[] = [...allRoles].sort((a, b) => monthKey(b.start).loca
 export const projects: Project[] = [...allProjects].sort((a, b) => b.year - a.year);
 export const articles: Article[] = [...allArticles].sort((a, b) => b.date.localeCompare(a.date));
 export const talks: Talk[] = [...allTalks].sort((a, b) => b.date.localeCompare(a.date));
+
+/** Videos, newest first. */
+export const videos: Video[] = [...allVideos].sort((a, b) => b.date.localeCompare(a.date));
 export const education: Education[] = [...allEducation].sort((a, b) => b.end.localeCompare(a.end));
 export const badges: Badge[] = [...allBadges].sort((a, b) => b.issued.localeCompare(a.issued) || a.name.localeCompare(b.name));
 /** Authored order: the data file is small and its sequence is the editorial one. */

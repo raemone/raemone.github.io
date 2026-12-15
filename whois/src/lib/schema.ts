@@ -204,6 +204,22 @@ export const talkSchema = z.object({
 });
 
 /**
+ * A recorded talk or demo on YouTube, embedded on the speaking page. Only the
+ * video id is stored: the player is built from it, and nothing is fetched from
+ * YouTube until the visitor presses play.
+ */
+export const videoSchema = z.object({
+  id: z.string().min(1),
+  youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+  title: i18nString,
+  summary: i18nString,
+  /** Publication date on YouTube. */
+  date: isoDate,
+  /** Where it was recorded, such as a community call. */
+  event: z.string().min(1),
+});
+
+/**
  * A Credly badge. Synced by scripts/sync-badges.mjs, which also stores the
  * image locally — `image` is a repository path, not a Credly URL, so the page
  * makes no third-party request.
@@ -250,6 +266,7 @@ export type Role = z.infer<typeof roleSchema>;
 export type Project = z.infer<typeof projectSchema>;
 export type Article = z.infer<typeof articleSchema>;
 export type Talk = z.infer<typeof talkSchema>;
+export type Video = z.infer<typeof videoSchema>;
 export type Education = z.infer<typeof educationSchema>;
 export type Badge = z.infer<typeof badgeSchema>;
 export type CodeSample = z.infer<typeof codeSampleSchema>;

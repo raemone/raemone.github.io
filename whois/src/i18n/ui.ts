@@ -46,6 +46,8 @@ export const ui = {
   'home.nextTalks': { en: 'Next on stage', fr: 'Prochainement sur scène' },
   'home.selectedWork': { en: 'Selected work', fr: 'Travaux sélectionnés' },
   'home.viewAll': { en: 'View all', fr: 'Tout voir' },
+  'home.latestVideo': { en: 'Latest video', fr: 'Dernière vidéo' },
+  'home.allVideos': { en: 'All videos', fr: 'Toutes les vidéos' },
   'home.getInTouch': { en: 'Get in touch', fr: 'Me contacter' },
   'home.readMore': { en: 'More about me', fr: 'En savoir plus' },
 
@@ -151,6 +153,13 @@ export const ui = {
   },
   'speaking.countdownDays': { en: 'days away', fr: 'jours restants' },
   'speaking.today': { en: 'Today', fr: 'Aujourd’hui' },
+  'speaking.videos': { en: 'On YouTube', fr: 'Sur YouTube' },
+  'speaking.play': { en: 'Play video', fr: 'Lire la vidéo' },
+  'speaking.watchOnYouTube': { en: 'Watch on YouTube', fr: 'Regarder sur YouTube' },
+  'speaking.videoPrivacy': {
+    en: 'Nothing loads from YouTube until you press play.',
+    fr: 'Rien n’est chargé depuis YouTube avant que vous lanciez la lecture.',
+  },
 
   'contact.title': { en: 'Contact', fr: 'Contact' },
   'contact.lead': {

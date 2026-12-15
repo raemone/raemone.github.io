@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import VideoPlayer from '@/components/VideoPlayer.astro';
 import { langStaticPaths } from '@/lib/paths';
 import { getPage } from '@/lib/pages';
 import {
@@ -8,6 +9,7 @@ import {
   profile,
   splitTalks,
   stats,
+  videos,
 } from '@/lib/content';
 import { assetPath, formatDate, formatMonth, localizePath, pick, t } from '@/i18n';
 import type { Lang } from '@/i18n/ui';
@@ -20,6 +22,7 @@ const page = getPage('home');
 const { upcoming } = splitTalks();
 const nextTalks = upcoming.slice(0, 2);
 const latest = featuredArticles(3);
+const latestVideo = videos[0];
 
 const statCards = [
   { value: stats.countries, label: t('stats.countries', lang) },
@@ -184,6 +187,41 @@ const statCards = [
       </div>
     </div>
   </section>
+
+  {
+    latestVideo && (
+      <section class="border-t border-border">
+        <div class="container-page py-16 md:py-24">
+          <div class="mb-6 flex items-baseline justify-between gap-4">
+            <h2 class="reveal text-2xl font-semibold tracking-tight">{t('home.latestVideo', lang)}</h2>
+            <a
+              href={`${localizePath('/speaking', lang)}#videos`}
+              class="link-wipe shrink-0 text-sm text-muted transition-colors hover:text-text"
+            >
+              {t('home.allVideos', lang)} →
+            </a>
+          </div>
+
+          <div class="reveal card grid overflow-hidden md:grid-cols-[3fr_2fr]">
+            <VideoPlayer video={latestVideo} lang={lang} class="border-b border-border md:border-b-0 md:border-r" />
+            <div class="flex flex-col justify-center p-6 md:p-8">
+              <p class="font-mono text-xs tabular-nums text-faint">{formatDate(latestVideo.date, lang, { month: 'short' })}</p>
+              <h3 class="mt-2 text-lg font-semibold leading-snug">{pick(latestVideo.title, lang)}</h3>
+              <p class="mt-3 line-clamp-5 text-sm leading-relaxed text-muted">{pick(latestVideo.summary, lang)}</p>
+              <a
+                href={`https://www.youtube.com/watch?v=${latestVideo.youtubeId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link-wipe mt-4 self-start text-xs text-muted hover:text-text"
+              >
+                {t('speaking.watchOnYouTube', lang)}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   <script>
     // Counts the stat tiles up once they scroll into view. Purely decorative, so
