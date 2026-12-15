@@ -52,7 +52,7 @@ export const ui = {
   'home.readMore': { en: 'More about me', fr: 'En savoir plus' },
 
   'stats.countries': { en: 'Countries', fr: 'Pays' },
-  'stats.customers': { en: 'Customers', fr: 'Clients' },
+  'stats.engagements': { en: 'Projects', fr: 'Projets' },
   'stats.talks': { en: 'Talks', fr: 'Conférences' },
   'stats.articles': { en: 'Articles', fr: 'Articles' },
   'stats.years': { en: 'Years in tech', fr: 'Ans dans la tech' },
@@ -94,7 +94,7 @@ export const ui = {
   'projects.zoomIn': { en: 'Zoom in', fr: 'Zoomer' },
   'projects.zoomOut': { en: 'Zoom out', fr: 'Dézoomer' },
   'projects.resetZoom': { en: 'Reset zoom', fr: 'Réinitialiser le zoom' },
-  'projects.confidential': { en: 'Confidential customer', fr: 'Client confidentiel' },
+  'projects.confidential': { en: 'Confidential engagement', fr: 'Mission confidentielle' },
   'projects.outcome': { en: 'Outcome', fr: 'Résultat' },
   'projects.advisory': { en: 'Advisory', fr: 'Conseil' },
   'projects.none': { en: 'No projects match these filters.', fr: 'Aucun projet ne correspond.' },
