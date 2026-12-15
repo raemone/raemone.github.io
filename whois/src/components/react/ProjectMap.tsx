@@ -14,6 +14,8 @@ export interface MapProject {
   industry: string;
   industryKey: string;
   tech: string[];
+  /** Keys of the technology types the project's tags fall into. */
+  techCategories: string[];
   outcome?: string;
   /** Localised engagement badge, set for advisory work only. */
   badge?: string;
@@ -22,6 +24,7 @@ export interface MapProject {
 export interface MapLabels {
   filterIndustry: string;
   filterYear: string;
+  filterTech: string;
   all: string;
   reset: string;
   showing: string;
@@ -42,11 +45,14 @@ interface Props {
   geometry: MapGeometry;
   projects: MapProject[];
   labels: MapLabels;
+  /** Technology types to offer, already localised and limited to those in use. */
+  techOptions: { value: string; label: string }[];
 }
 
-export default function ProjectMap({ geometry, projects, labels }: Props) {
+export default function ProjectMap({ geometry, projects, labels, techOptions }: Props) {
   const [industry, setIndustry] = useState('all');
   const [year, setYear] = useState('all');
+  const [tech, setTech] = useState('all');
   const [activeId, setActiveId] = useState<string | null>(null);
   /** Set by a click or keyboard activation; survives mouse-out so touch users can read the card. */
   const [pinnedId, setPinnedId] = useState<string | null>(null);
@@ -70,9 +76,10 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
       projects.filter(
         (project) =>
           (industry === 'all' || project.industryKey === industry) &&
-          (year === 'all' || String(project.year) === year),
+          (year === 'all' || String(project.year) === year) &&
+          (tech === 'all' || project.techCategories.includes(tech)),
       ),
-    [projects, industry, year],
+    [projects, industry, year, tech],
   );
 
   const visibleIds = useMemo(() => new Set(filtered.map((project) => project.id)), [filtered]);
@@ -213,11 +220,12 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
   const reset = useCallback(() => {
     setIndustry('all');
     setYear('all');
+    setTech('all');
     setPinnedId(null);
     setActiveId(null);
   }, []);
 
-  const isFiltered = industry !== 'all' || year !== 'all';
+  const isFiltered = industry !== 'all' || year !== 'all' || tech !== 'all';
 
   return (
     <div>
@@ -233,6 +241,12 @@ export default function ProjectMap({ geometry, projects, labels }: Props) {
           value={year}
           onChange={setYear}
           options={[{ value: 'all', label: labels.all }, ...years.map((value) => ({ value: String(value), label: String(value) }))]}
+        />
+        <Select
+          label={labels.filterTech}
+          value={tech}
+          onChange={setTech}
+          options={[{ value: 'all', label: labels.all }, ...techOptions]}
         />
 
         {isFiltered && (
