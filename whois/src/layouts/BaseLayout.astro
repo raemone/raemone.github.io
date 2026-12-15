@@ -144,7 +144,11 @@ const alternates: { lang: Lang; href: string }[] = [
               observer.unobserve(entry.target);
             }
           },
-          { rootMargin: '0px 0px -8% 0px', threshold: 0.05 },
+          // Threshold 0: reveal as soon as any part is on screen. A ratio
+          // threshold can never be met by a block taller than the viewport
+          // divided by that ratio — the projects list in one column on a
+          // phone is about 20 screens tall, so it stayed invisible.
+          { rootMargin: '0px 0px -8% 0px', threshold: 0 },
         );
 
         targets.forEach((element) => observer.observe(element));
