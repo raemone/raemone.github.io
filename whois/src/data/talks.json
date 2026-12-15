@@ -107,7 +107,8 @@
     "date": "2026-09-01",
     "city": "Online",
     "country": "Remote",
-    "format": "webinar"
+    "format": "webinar",
+    "recordingUrl": "https://www.youtube.com/watch?v=rl_f9WDAd0w"
   },
   {
     "id": "cat-architecture-bootcamp-nyc-2026",
