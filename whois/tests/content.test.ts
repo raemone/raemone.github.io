@@ -11,6 +11,7 @@ import {
   roles,
   splitTalks,
   talks,
+  videos,
   yearOptions,
 } from '@/lib/content';
 import type { Article, Talk } from '@/lib/schema';
@@ -25,7 +26,7 @@ describe('data files', () => {
 
   it('use unique ids, which the map and anchors depend on', () => {
     const collect = (items: { id: string }[]) => items.map((item) => item.id);
-    for (const items of [roles, projects, articles, talks]) {
+    for (const items of [roles, projects, articles, talks, videos]) {
       const ids = collect(items);
       expect(new Set(ids).size).toBe(ids.length);
     }

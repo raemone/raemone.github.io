@@ -10,6 +10,7 @@ import {
   projectSchema,
   roleSchema,
   talkSchema,
+  videoSchema,
 } from '@/lib/schema';
 
 describe('i18nString', () => {
@@ -441,5 +442,24 @@ describe('educationSchema', () => {
   it('accepts an optional note', () => {
     const parsed = educationSchema.parse({ ...validEntry, note: 'A year studying in English.' });
     expect(parsed.note?.en).toBe('A year studying in English.');
+  });
+});
+
+describe('videoSchema', () => {
+  const validVideo = {
+    id: 'yt-demo',
+    youtubeId: 'BBpwXlXN-aI',
+    title: { en: 'Demo', fr: 'Démo' },
+    summary: { en: 'A demo.', fr: 'Une démo.' },
+    date: '2026-11-10',
+    event: 'Community call',
+  };
+
+  it('accepts a valid video', () => {
+    expect(videoSchema.parse(validVideo).youtubeId).toBe('BBpwXlXN-aI');
+  });
+
+  it('rejects a full URL in place of the video id', () => {
+    expect(() => videoSchema.parse({ ...validVideo, youtubeId: 'https://youtu.be/BBpwXlXN-aI' })).toThrow();
   });
 });

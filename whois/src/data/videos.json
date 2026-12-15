@@ -1,0 +1,30 @@
+[
+  {
+    "id": "yt-copilot-studio-skills",
+    "youtubeId": "BBpwXlXN-aI",
+    "title": {
+      "en": "Building Skills in the new Copilot Studio experience",
+      "fr": "Créer des compétences dans la nouvelle expérience Copilot Studio"
+    },
+    "summary": {
+      "en": "How skills differ from top-level agent instructions, how progressive loading works through metadata, task instructions and supporting resources, and how to write focused skill descriptions. The demo is a greenwashing review agent that checks marketing claims against an EU regulation and uses a reusable commenting skill to annotate a Word document.",
+      "fr": "Ce qui distingue les compétences des instructions de l’agent, le chargement progressif par métadonnées, instructions de tâche et ressources associées, et l’écriture de descriptions de compétences ciblées. La démo : un agent de revue anti-greenwashing qui confronte des allégations marketing à un règlement européen et annote un document Word grâce à une compétence de commentaire réutilisable."
+    },
+    "date": "2026-11-10",
+    "event": "Microsoft 365 & Power Platform community call"
+  },
+  {
+    "id": "yt-microsoft-copilot-harness",
+    "youtubeId": "rl_f9WDAd0w",
+    "title": {
+      "en": "Introduction of Microsoft Copilot harness in Copilot Studio",
+      "fr": "Présentation du harness Microsoft Copilot dans Copilot Studio"
+    },
+    "summary": {
+      "en": "The new orchestration engine that plans, runs tools, observes the results and retries, shown through the redesigned agent builder, reusable skills, memory, code execution and workflows. Live examples include picking the latest version of a SharePoint document, putting screenshots in answers, assessing damage from an image, and combining SharePoint metadata with tools to find the right information.",
+      "fr": "Le nouveau moteur d’orchestration qui planifie, exécute des outils, observe les résultats et réessaie, présenté à travers le générateur d’agents repensé, les compétences réutilisables, la mémoire, l’exécution de code et les workflows. Exemples en direct : retrouver la dernière version d’un document SharePoint, intégrer des captures d’écran aux réponses, évaluer des dégâts à partir d’une image, et combiner métadonnées SharePoint et outils pour trouver la bonne information."
+    },
+    "date": "2026-11-04",
+    "event": "Microsoft 365 & Power Platform community call"
+  }
+]
