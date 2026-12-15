@@ -83,6 +83,7 @@ export const ui = {
   },
   'projects.filterIndustry': { en: 'Industry', fr: 'Secteur' },
   'projects.filterYear': { en: 'Year', fr: 'Année' },
+  'projects.filterTech': { en: 'Technology', fr: 'Technologie' },
   'projects.filterAll': { en: 'All', fr: 'Tous' },
   'projects.reset': { en: 'Reset filters', fr: 'Réinitialiser' },
   'projects.showing': { en: 'Showing', fr: 'Affichage de' },

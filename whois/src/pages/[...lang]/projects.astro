@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import ProjectMap from '@/components/react/ProjectMap';
 import type { MapProject } from '@/components/react/ProjectMap';
+import { TECH_CATEGORIES, techCategoriesOf } from '@/lib/tech';
 import { langStaticPaths } from '@/lib/paths';
 import { getPage } from '@/lib/pages';
 import { projects, stats } from '@/lib/content';
@@ -31,8 +32,16 @@ const mapProjects: MapProject[] = projects.map((project) => ({
   industry: pick(project.industry, lang),
   industryKey: project.industryKey,
   tech: project.tech,
+  techCategories: techCategoriesOf(project.tech),
   outcome: project.outcome ? pick(project.outcome, lang) : undefined,
   badge: project.engagementType === 'advisory' ? t('projects.advisory', lang) : undefined,
+}));
+
+// Only the technology types some project actually uses, so no option empties the map.
+const usedTech = new Set(mapProjects.flatMap((project) => project.techCategories));
+const techOptions = TECH_CATEGORIES.filter((category) => usedTech.has(category.key)).map((category) => ({
+  value: category.key,
+  label: category.label[lang],
 }));
 ---
 
@@ -56,9 +65,11 @@ const mapProjects: MapProject[] = projects.map((project) => ({
         client:load
         geometry={geometry}
         projects={mapProjects}
+        techOptions={techOptions}
         labels={{
           filterIndustry: t('projects.filterIndustry', lang),
           filterYear: t('projects.filterYear', lang),
+          filterTech: t('projects.filterTech', lang),
           all: t('projects.filterAll', lang),
           reset: t('projects.reset', lang),
           showing: t('projects.showing', lang),

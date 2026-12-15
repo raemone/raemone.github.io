@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "sync:articles": "node scripts/sync-articles.mjs",
-    "sync:badges": "node scripts/sync-badges.mjs"
+    "sync:badges": "node scripts/sync-badges.mjs",
+    "sync:video-thumbnails": "node scripts/sync-video-thumbnails.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.1",

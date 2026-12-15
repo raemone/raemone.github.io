@@ -5,7 +5,7 @@
  * YouTube script and sets no cookie until then. It plays from
  * youtube-nocookie.com.
  */
-import { pick, t } from '@/i18n';
+import { assetPath, pick, t } from '@/i18n';
 import type { Lang } from '@/i18n/ui';
 import type { Video } from '@/lib/schema';
 
@@ -17,6 +17,9 @@ interface Props {
 
 const { video, lang, class: className } = Astro.props;
 const title = pick(video.title, lang);
+// A local copy made by scripts/sync-video-thumbnails.mjs, so the poster
+// loads nothing from YouTube.
+const poster = assetPath(`images/videos/${video.youtubeId}.webp`);
 ---
 
 <div
@@ -30,20 +33,29 @@ const title = pick(video.title, lang);
     data-youtube-id={video.youtubeId}
     data-youtube-title={title}
     aria-label={`${t('speaking.play', lang)}: ${title}`}
-    class="group absolute inset-0 flex size-full flex-col items-center justify-center gap-3 p-5"
+    class="group absolute inset-0 flex size-full items-end justify-start p-3"
   >
-    <span class="label-mono absolute inset-x-5 top-5 truncate text-left">{video.event}</span>
-    <span class="flex flex-col items-center gap-3">
-      <span
-        class="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-white shadow-lg transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:scale-110 group-focus-visible:scale-110"
-      >
-        <svg class="ml-1 size-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-          <path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L7.2 3.5A.8.8 0 0 0 6 4.2Z"></path>
-        </svg>
-      </span>
-      <span class="font-mono text-xs uppercase tracking-wider text-muted transition-colors group-hover:text-text">
-        {t('speaking.play', lang)}
-      </span>
+    <img
+      src={poster}
+      alt=""
+      width="960"
+      height="540"
+      loading="lazy"
+      decoding="async"
+      class="absolute inset-0 size-full object-cover transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:scale-[1.02]"
+    />
+    {/* Darkens the poster just enough for the play button to read on any frame. */}
+    <span class="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent transition-opacity group-hover:opacity-60" aria-hidden="true"></span>
+    {/*
+      A compact round button in the bottom-left corner, clear of the title the
+      thumbnail carries. The visible text is in the button's aria-label.
+    */}
+    <span
+      class="relative grid size-11 place-items-center rounded-full bg-accent text-white shadow-lg ring-4 ring-black/25 transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:scale-110 group-focus-visible:scale-110"
+    >
+      <svg class="ml-0.5 size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L7.2 3.5A.8.8 0 0 0 6 4.2Z"></path>
+      </svg>
     </span>
   </button>
 </div>
@@ -51,6 +63,102 @@ const title = pick(video.title, lang);
 <script>
   // Swaps a poster for the YouTube player on the first press. Astro bundles
   // this once per page however many players it holds.
+  //
+  // Desktop browsers let an iframe created from a click autoplay, so a plain
+  // embed with autoplay=1 starts at once. Mobile browsers, and Safari on any
+  // device, do not pass the tap into a new cross-origin iframe: the player
+  // appears but sits paused, which reads as a dead button. There the YouTube
+  // IFrame API is loaded and playVideo() is called once the player is ready,
+  // inline rather than fullscreen. If the API does not load, the plain embed
+  // is used, which needs one more tap but always works.
+
+  type YTPlayerOptions = {
+    videoId: string;
+    host: string;
+    width: string;
+    height: string;
+    playerVars: Record<string, number>;
+    events: { onReady: (event: { target: { playVideo: () => void } }) => void };
+  };
+  type YTNamespace = { Player: new (element: HTMLElement, options: YTPlayerOptions) => unknown };
+  type YTWindow = Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void };
+
+  const EMBED_HOST = 'https://www.youtube-nocookie.com';
+  const API_TIMEOUT_MS = 5000;
+
+  const needsApi = () =>
+    navigator.vendor.includes('Apple') || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+
+  let apiPromise: Promise<YTNamespace> | null = null;
+
+  function loadApi(): Promise<YTNamespace> {
+    const win = window as YTWindow;
+    if (win.YT?.Player) return Promise.resolve(win.YT);
+    if (apiPromise) return apiPromise;
+
+    apiPromise = new Promise<YTNamespace>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error('YouTube API timed out')), API_TIMEOUT_MS);
+      const previous = win.onYouTubeIframeAPIReady;
+      win.onYouTubeIframeAPIReady = () => {
+        previous?.();
+        window.clearTimeout(timer);
+        if (win.YT?.Player) resolve(win.YT);
+        else reject(new Error('YouTube API missing'));
+      };
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = () => {
+        window.clearTimeout(timer);
+        reject(new Error('YouTube API failed to load'));
+      };
+      document.head.append(script);
+    }).catch((error: unknown) => {
+      apiPromise = null; // let a later press try again
+      throw error;
+    });
+    return apiPromise;
+  }
+
+  function plainEmbed(button: HTMLButtonElement, id: string) {
+    const player = document.createElement('iframe');
+    player.src = `${EMBED_HOST}/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1&rel=0`;
+    player.title = button.dataset.youtubeTitle ?? '';
+    player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    player.referrerPolicy = 'strict-origin-when-cross-origin';
+    player.allowFullscreen = true;
+    player.className = 'absolute inset-0 size-full border-0';
+    button.replaceWith(player);
+    player.focus();
+  }
+
+  async function apiEmbed(button: HTMLButtonElement, id: string) {
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const YT = await loadApi();
+      // The API swaps this element for its iframe, so it carries the sizing.
+      const mount = document.createElement('div');
+      const frame = document.createElement('div');
+      frame.className = 'absolute inset-0 size-full [&>iframe]:size-full';
+      frame.append(mount);
+      button.replaceWith(frame);
+      new YT.Player(mount, {
+        videoId: id,
+        host: EMBED_HOST,
+        width: '100%',
+        height: '100%',
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+        events: { onReady: (event) => event.target.playVideo() },
+      });
+      frame.querySelector('iframe')?.setAttribute('title', button.dataset.youtubeTitle ?? '');
+    } catch {
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+      plainEmbed(button, id);
+    }
+  }
+
   function initVideoPosters() {
     document.querySelectorAll<HTMLButtonElement>('[data-youtube-id]').forEach((button) => {
       if (button.dataset.bound === 'true') return;
@@ -59,17 +167,8 @@ const title = pick(video.title, lang);
       button.addEventListener('click', () => {
         const id = button.dataset.youtubeId;
         if (!id) return;
-
-        const player = document.createElement('iframe');
-        player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
-        player.title = button.dataset.youtubeTitle ?? '';
-        player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-        player.referrerPolicy = 'strict-origin-when-cross-origin';
-        player.allowFullscreen = true;
-        player.className = 'absolute inset-0 size-full border-0';
-
-        button.replaceWith(player);
-        player.focus();
+        if (needsApi()) void apiEmbed(button, id);
+        else plainEmbed(button, id);
       });
     });
   }
