@@ -1,0 +1,78 @@
+---
+/**
+ * A click-to-play YouTube player. A poster stands in for the player, and the
+ * iframe is only created when the visitor presses play, so the page loads no
+ * YouTube script and sets no cookie until then. It plays from
+ * youtube-nocookie.com.
+ */
+import { pick, t } from '@/i18n';
+import type { Lang } from '@/i18n/ui';
+import type { Video } from '@/lib/schema';
+
+interface Props {
+  video: Video;
+  lang: Lang;
+  class?: string;
+}
+
+const { video, lang, class: className } = Astro.props;
+const title = pick(video.title, lang);
+---
+
+<div
+  class:list={[
+    'relative aspect-video overflow-hidden bg-accent-subtle bg-[radial-gradient(circle_at_50%_55%,color-mix(in_oklab,var(--accent)_22%,transparent),transparent_65%)]',
+    className,
+  ]}
+>
+  <button
+    type="button"
+    data-youtube-id={video.youtubeId}
+    data-youtube-title={title}
+    aria-label={`${t('speaking.play', lang)}: ${title}`}
+    class="group absolute inset-0 flex size-full flex-col items-center justify-center gap-3 p-5"
+  >
+    <span class="label-mono absolute inset-x-5 top-5 truncate text-left">{video.event}</span>
+    <span class="flex flex-col items-center gap-3">
+      <span
+        class="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-white shadow-lg transition-transform duration-300 ease-[var(--ease-out-expo)] group-hover:scale-110 group-focus-visible:scale-110"
+      >
+        <svg class="ml-1 size-6" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path d="M6 4.2v11.6a.8.8 0 0 0 1.2.7l9.3-5.8a.8.8 0 0 0 0-1.4L7.2 3.5A.8.8 0 0 0 6 4.2Z"></path>
+        </svg>
+      </span>
+      <span class="font-mono text-xs uppercase tracking-wider text-muted transition-colors group-hover:text-text">
+        {t('speaking.play', lang)}
+      </span>
+    </span>
+  </button>
+</div>
+
+<script>
+  // Swaps a poster for the YouTube player on the first press. Astro bundles
+  // this once per page however many players it holds.
+  function initVideoPosters() {
+    document.querySelectorAll<HTMLButtonElement>('[data-youtube-id]').forEach((button) => {
+      if (button.dataset.bound === 'true') return;
+      button.dataset.bound = 'true';
+
+      button.addEventListener('click', () => {
+        const id = button.dataset.youtubeId;
+        if (!id) return;
+
+        const player = document.createElement('iframe');
+        player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
+        player.title = button.dataset.youtubeTitle ?? '';
+        player.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        player.referrerPolicy = 'strict-origin-when-cross-origin';
+        player.allowFullscreen = true;
+        player.className = 'absolute inset-0 size-full border-0';
+
+        button.replaceWith(player);
+        player.focus();
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initVideoPosters);
+</script>

@@ -1,5 +1,19 @@
 [
   {
+    "id": "yt-build-agent-microsoft-copilot-harness",
+    "youtubeId": "2z31kag4FkQ",
+    "title": {
+      "en": "Building an Agent with Microsoft harness in Copilot Studio",
+      "fr": "Créer un agent avec le harness Microsoft dans Copilot Studio"
+    },
+    "summary": {
+      "en": "An agent built end to end in the new Microsoft Copilot harness experience: orchestration, instructions, on-demand skills, knowledge, tools, user-level memory, and the sandbox for files and Python. In a sales tracker example, the agent combines account data from Dataverse over MCP with a complex Excel workbook in SharePoint, calculates KPIs and produces an executive-ready HTML presentation through a reusable skill. Also covers a skill for branded PowerPoint output, and how the agent recovers from errors and adapts its tool use.",
+      "fr": "Un agent construit de bout en bout dans la nouvelle expérience du harness Microsoft Copilot : orchestration, instructions, compétences à la demande, connaissances, outils, mémoire par utilisateur et bac à sable pour les fichiers et Python. Dans un exemple de suivi des ventes, l’agent combine les données de comptes issues de Dataverse via MCP avec un classeur Excel complexe hébergé dans SharePoint, calcule des KPI et produit une présentation HTML prête pour la direction grâce à une compétence réutilisable. Également au programme : une compétence de génération PowerPoint aux couleurs de la marque, et la façon dont l’agent se rattrape après une erreur et adapte son usage des outils."
+    },
+    "date": "2026-11-24",
+    "event": "Microsoft 365 & Power Platform community call"
+  },
+  {
     "id": "yt-copilot-studio-skills",
     "youtubeId": "BBpwXlXN-aI",
     "title": {
