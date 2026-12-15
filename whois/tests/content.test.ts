@@ -220,3 +220,16 @@ describe('publishedHighlights', () => {
     expect(all.filter((h) => h.includes('TODO'))).toEqual([]);
   });
 });
+
+describe('video posters', () => {
+  it('have a local thumbnail for every video', async () => {
+    const { existsSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const { videos } = await import('@/lib/content');
+    const missing = videos
+      .map((video) => `public/images/videos/${video.youtubeId}.webp`)
+      .filter((file) => !existsSync(resolve(process.cwd(), file)));
+    // Run `npm run sync:video-thumbnails` after adding a video.
+    expect(missing).toEqual([]);
+  });
+});
